@@ -36,7 +36,8 @@ const (
 	tabCount
 )
 
-var tabNames = [tabCount]string{"Instances", "New instance", "Modrinth", "CurseForge", "Mods", "Java", "Logs", "Settings"}
+// tabKeys are the translation keys of the tab names.
+var tabKeys = [tabCount]string{"tab.instances", "tab.create", "tab.modrinth", "tab.curseforge", "tab.mods", "tab.java", "tab.logs", "tab.settings"}
 
 type task struct {
 	id       int
@@ -131,7 +132,7 @@ func (a *App) applyTheme() {
 	st, pal, fonts, err := makeStyle(a.settings)
 	a.pal, a.fonts = pal, fonts
 	if err != nil {
-		a.noticeLocked("Font: "+err.Error()+" (using the built-in font)", true)
+		a.noticeLocked(T("notice.fontError", err.Error()), true)
 	}
 	a.wnd.SetStyle(st)
 }
@@ -154,7 +155,7 @@ func (a *App) startup() {
 		a.mu.Unlock()
 		a.wnd.Changed()
 	} else {
-		a.setNotice("Could not load version list: "+err.Error(), true)
+		a.setNotice(T("notice.versionListError", err.Error()), true)
 	}
 	// "check for updates" instances
 	for _, in := range instance.List() {
@@ -166,7 +167,7 @@ func (a *App) startup() {
 			a.mu.Lock()
 			a.packUpdates[in.Dir()] = f
 			a.mu.Unlock()
-			a.setNotice(fmt.Sprintf("Update available for %s: %s", in.Name, f.Name), false)
+			a.setNotice(T("notice.packUpdate", in.Name, f.Name), false)
 		}
 	}
 }
@@ -213,7 +214,7 @@ func (a *App) showNotice(msg string, isErr bool) {
 func (a *App) startTask(title string, fn func(ctx context.Context, rep func(stage string, done, total int)) error, after func(err error)) {
 	ctx, cancel := context.WithCancel(context.Background())
 	a.taskID++
-	t := &task{id: a.taskID, title: title, stage: "Starting…", cancel: cancel}
+	t := &task{id: a.taskID, title: title, stage: T("task.starting"), cancel: cancel}
 	a.tasks = append(a.tasks, t)
 	slog.Info("task started", "task", title)
 	started := time.Now()
@@ -242,14 +243,14 @@ func (a *App) startTask(title string, fn func(ctx context.Context, rep func(stag
 		if err != nil {
 			if ctx.Err() != nil && strings.Contains(err.Error(), "context canceled") {
 				slog.Info("task cancelled", "task", title, "took", took)
-				a.showNotice(title+": cancelled", true)
+				a.showNotice(T("task.cancelled", title), true)
 			} else {
 				slog.Error("task failed", "task", title, "err", err, "took", took)
-				a.showNotice(title+" failed: "+err.Error(), true)
+				a.showNotice(T("task.failed", title, err.Error()), true)
 			}
 		} else {
 			slog.Info("task finished", "task", title, "took", took)
-			a.showNotice(title+": done", false)
+			a.showNotice(T("task.done", title), false)
 		}
 		if after != nil {
 			after(err)
@@ -331,10 +332,10 @@ func (a *App) update(w *nucular.Window) {
 func (a *App) header(w *nucular.Window) {
 	w.Row(36).Static(260, 0, 95, 210, 110)
 	w.LabelColored("♥ PI Launcher", "LC", a.pal.Accent)
-	w.LabelColored("Project Independent Launcher · offline", "LC", a.pal.Dim)
-	w.Label("Username:", "RC")
+	w.LabelColored(T("header.subtitle"), "LC", a.pal.Dim)
+	w.Label(T("header.username"), "RC")
 	// the last entry of the list opens the user manager instead of selecting
-	names := append(append([]string{}, a.settings.Accounts...), "⚙ Manage users…")
+	names := append(append([]string{}, a.settings.Accounts...), T("header.manageUsers"))
 	if n := comboList(w, a, names, a.settings.Active); n != a.settings.Active {
 		if n == len(names)-1 {
 			a.openUserManager()
@@ -346,10 +347,10 @@ func (a *App) header(w *nucular.Window) {
 	in := a.selected()
 	if in != nil {
 		if s := a.sessions[in.Dir()]; s != nil && s.Running() {
-			if w.ButtonText("■ Stop") {
+			if w.ButtonText(T("common.stop")) {
 				s.Kill()
 			}
-		} else if w.ButtonText("▶ Play") {
+		} else if w.ButtonText(T("common.play")) {
 			a.play(in)
 		}
 	} else {
@@ -363,7 +364,7 @@ func (a *App) sidebar(w *nucular.Window) {
 	for i := tabID(0); i < tabCount; i++ {
 		w.Row(32).Dynamic(1)
 		sel := a.tab == i
-		name := tabNames[i]
+		name := T(tabKeys[i])
 		if i == tabInstances {
 			name = fmt.Sprintf("%s (%d)", name, len(a.instances))
 		}
@@ -377,7 +378,7 @@ func (a *App) sidebar(w *nucular.Window) {
 		w.Row(16).Dynamic(1)
 		w.Spacing(1)
 		w.Row(22).Dynamic(1)
-		w.LabelColored("Running:", "LC", a.pal.Dim)
+		w.LabelColored(T("sidebar.running"), "LC", a.pal.Dim)
 		for _, s := range running {
 			w.Row(24).Dynamic(1)
 			if w.ButtonText("● " + s.Instance.Name) {
@@ -409,7 +410,7 @@ func (a *App) statusBar(w *nucular.Window, h int) {
 		w.Row(h).Static(0, 220, 80)
 		text := active.title + " — " + active.stage
 		if n := countActive(a.tasks); n > 1 {
-			text = fmt.Sprintf("[%d tasks] %s", n, text)
+			text = T("status.tasks", n, text)
 		}
 		w.Label(text, "LC")
 		cur, max := active.done, active.total
@@ -417,7 +418,7 @@ func (a *App) statusBar(w *nucular.Window, h int) {
 			max, cur = 1, 0
 		}
 		w.Progress(&cur, max, false)
-		if w.ButtonText("Cancel") {
+		if w.ButtonText(T("common.cancel")) {
 			active.cancel()
 		}
 		return
@@ -430,7 +431,7 @@ func (a *App) statusBar(w *nucular.Window, h int) {
 		}
 		w.LabelColored(a.notice, "LC", col)
 	} else {
-		w.LabelColored(fmt.Sprintf("%s %s · data: %s", launcher.Name, launcher.Version, config.Root()), "LC", a.pal.Dim)
+		w.LabelColored(T("status.idle", launcher.Name, launcher.Version, config.Root()), "LC", a.pal.Dim)
 	}
 }
 
@@ -507,7 +508,7 @@ type confirmState struct {
 }
 
 func (a *App) askConfirm(title, text string, action func()) {
-	a.askConfirmWide(title, text, "Yes", 460, action)
+	a.askConfirmWide(title, text, T("common.yes"), 460, action)
 }
 
 // askConfirmWide opens a confirmation dialog width (unscaled) pixels wide
@@ -545,7 +546,7 @@ func (a *App) confirmPopup(w *nucular.Window) {
 		a.confirm = confirmState{}
 		w.Close()
 	}
-	if w.ButtonText("Cancel") {
+	if w.ButtonText(T("common.cancel")) {
 		a.confirm = confirmState{}
 		w.Close()
 	}

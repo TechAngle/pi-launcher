@@ -88,6 +88,8 @@ type Settings struct {
 
 	// CheckUpdates looks for a newer PI Launcher on GitHub at startup.
 	CheckUpdates bool `json:"checkUpdates"`
+	// Language is the interface language code ("" = the system language).
+	Language string `json:"language,omitempty"`
 	// SkipUpdate is a release version the user chose to skip ("" = none).
 	SkipUpdate string `json:"skipUpdateVersion,omitempty"`
 }

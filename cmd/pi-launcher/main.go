@@ -19,6 +19,7 @@ import (
 	"pi/internal/applog"
 	"pi/internal/config"
 	"pi/internal/gui"
+	"pi/internal/i18n"
 	"pi/internal/instance"
 	"pi/internal/launcher"
 )
@@ -38,9 +39,11 @@ func run() (code int) {
 		"version", launcher.Version, "os", runtime.GOOS, "arch", runtime.GOARCH, "go", runtime.Version(),
 		"pid", os.Getpid(), "args", args, "data", config.Root(), "dataMode", config.RootMode())
 	defer func() { slog.Info("PI Launcher exiting", "code", code, "uptime", time.Since(start).Round(time.Second)) }()
-	if config.Load().DebugLog {
+	cfg := config.Load()
+	if cfg.DebugLog {
 		applog.SetDebug(true)
 	}
+	i18n.Set(cfg.Language)
 	if hasFlag(args, "--run-full") || hasFlag(args, "--scan-java") || hasFlag(args, "--list") || hasFlag(args, "--help") || hasFlag(args, "-h") {
 		attachConsole()
 		return cli(args)

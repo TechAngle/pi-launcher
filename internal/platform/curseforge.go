@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"pi/internal/i18n"
 	"pi/internal/instance"
 	"pi/internal/loaders"
 	"pi/internal/netx"
@@ -272,7 +273,7 @@ func (c CurseForge) InstallPack(ctx context.Context, in *instance.Instance, f Fi
 	}
 	defer os.RemoveAll(tmp)
 	zipPath := filepath.Join(tmp, "pack.zip")
-	rep.do("Downloading modpack", 0, 1)
+	rep.do(i18n.T("stage.modpack"), 0, 1)
 	if err := netx.Download(ctx, netx.Job{URL: f.URL, Path: zipPath, SHA1: f.SHA1}); err != nil {
 		return err
 	}
@@ -323,7 +324,7 @@ func (c CurseForge) InstallZip(ctx context.Context, in *instance.Instance, zipPa
 		fileIDs = append(fileIDs, mf.FileID)
 		modIDs = append(modIDs, mf.ProjectID)
 	}
-	rep.do("Resolving files", 0, 1)
+	rep.do(i18n.T("stage.resolving"), 0, 1)
 	files, err := c.filesByID(ctx, fileIDs)
 	if err != nil {
 		return err
@@ -352,7 +353,7 @@ func (c CurseForge) InstallZip(ctx context.Context, in *instance.Instance, zipPa
 		tracked = append(tracked, instance.ManagedFile{Path: rel, Source: instance.SourceCurseForge,
 			ProjectID: fmt.Sprint(mf.ProjectID), VersionID: fmt.Sprint(mf.FileID), Title: mods[mf.ProjectID].Name, FromPack: true})
 	}
-	if err := netx.DownloadAll(ctx, jobs, workers, func(d, t int) { rep.do("Downloading mods", d, t) }); err != nil {
+	if err := netx.DownloadAll(ctx, jobs, workers, func(d, t int) { rep.do(i18n.T("stage.mods"), d, t) }); err != nil {
 		return err
 	}
 	ov := man.Overrides
@@ -360,7 +361,7 @@ func (c CurseForge) InstallZip(ctx context.Context, in *instance.Instance, zipPa
 		ov = "overrides"
 	}
 	ov = strings.TrimSuffix(ov, "/") + "/"
-	rep.do("Extracting overrides", 0, 1)
+	rep.do(i18n.T("stage.overrides"), 0, 1)
 	for _, zf := range zr.File {
 		if !strings.HasPrefix(zf.Name, ov) || zf.FileInfo().IsDir() {
 			continue

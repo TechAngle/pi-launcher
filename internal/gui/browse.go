@@ -2,7 +2,6 @@ package gui
 
 import (
 	"context"
-	"fmt"
 	"image"
 	"strings"
 
@@ -71,14 +70,13 @@ func (a *App) browseTab(w *nucular.Window, b *browseState) {
 	if b.source == instance.SourceCurseForge {
 		name = "CurseForge"
 	}
-	a.heading(w, name+" modpacks")
+	a.heading(w, T("browse.title", name))
 
 	if b.source == instance.SourceCurseForge && a.settings.CurseForgeKey == "" {
-		w.Row(50).Dynamic(1)
-		w.LabelWrap("CurseForge requires an API key. Create a free one at console.curseforge.com (\"API keys\") and paste it here:")
+		a.hint(w, 0, T("browse.cfKey"), a.pal.Text)
 		w.Row(30).Static(400, 120)
 		b.keyEd.Edit(w)
-		if w.ButtonText("Save key") && fieldText(b.keyEd) != "" {
+		if w.ButtonText(T("browse.saveKey")) && fieldText(b.keyEd) != "" {
 			a.settings.CurseForgeKey = fieldText(b.keyEd)
 			config.Save(a.settings)
 			setField(a.setTab.cfKey, a.settings.CurseForgeKey)
@@ -87,11 +85,11 @@ func (a *App) browseTab(w *nucular.Window, b *browseState) {
 	}
 
 	w.Row(30).Static(70, 0, 110, 110, 100)
-	w.Label("Search:", "LC")
+	w.Label(T("browse.search"), "LC")
 	ev := b.query.Edit(w)
-	w.Label("MC version:", "RC")
+	w.Label(T("browse.mcVersion"), "RC")
 	ev2 := b.mcFilter.Edit(w)
-	if (w.ButtonText("Search") || ev&nucular.EditCommitted != 0 || ev2&nucular.EditCommitted != 0 || !b.searched) && !b.loading {
+	if (w.ButtonText(T("common.search")) || ev&nucular.EditCommitted != 0 || ev2&nucular.EditCommitted != 0 || !b.searched) && !b.loading {
 		a.search(b)
 	}
 
@@ -109,7 +107,7 @@ func (a *App) browseTab(w *nucular.Window, b *browseState) {
 			a.packDetails(dw, b, b.results[b.selected])
 		} else {
 			dw.Row(24).Dynamic(1)
-			dw.LabelColored("Select a modpack on the left.", "LC", a.pal.Dim)
+			dw.LabelColored(T("browse.selectHint"), "LC", a.pal.Dim)
 		}
 		dw.GroupEnd()
 	}
@@ -119,7 +117,7 @@ func (a *App) resultList(lw *nucular.Window, b *browseState) {
 	switch {
 	case b.loading:
 		lw.Row(24).Dynamic(1)
-		lw.Label("Searching…", "LC")
+		lw.Label(T("common.searching"), "LC")
 		return
 	case b.err != "":
 		lw.Row(80).Dynamic(1)
@@ -127,7 +125,7 @@ func (a *App) resultList(lw *nucular.Window, b *browseState) {
 		return
 	case len(b.results) == 0:
 		lw.Row(24).Dynamic(1)
-		lw.Label("Nothing found", "LC")
+		lw.Label(T("browse.nothing"), "LC")
 		return
 	}
 	for i, p := range b.results {
@@ -137,7 +135,7 @@ func (a *App) resultList(lw *nucular.Window, b *browseState) {
 			a.selectProject(b, i)
 		}
 		lw.Row(18).Dynamic(1)
-		lw.LabelColored(fmt.Sprintf("   by %s · %s downloads", p.Author, humanCount(p.Downloads)), "LC", a.pal.Dim)
+		lw.LabelColored("   "+T("browse.byLine", p.Author, humanCount(p.Downloads)), "LC", a.pal.Dim)
 	}
 	// infinite scroll: when the last row comes into view, fetch the next page
 	switch {
@@ -145,19 +143,19 @@ func (a *App) resultList(lw *nucular.Window, b *browseState) {
 		lw.Row(40).Dynamic(1)
 		lw.LabelWrapColored(b.moreErr, a.pal.Err)
 		lw.Row(28).Dynamic(1)
-		if lw.ButtonText("Retry") {
+		if lw.ButtonText(T("common.retry")) {
 			b.moreErr = ""
 			a.loadMore(b)
 		}
 	case b.hasMore:
 		lw.Row(24).Dynamic(1)
-		lw.LabelColored("Loading more…", "CC", a.pal.Dim)
+		lw.LabelColored(T("browse.loadingMore"), "CC", a.pal.Dim)
 		if _, below := lw.Invisible(0); !below && !b.loadingMore {
 			a.loadMore(b)
 		}
 	default:
 		lw.Row(24).Dynamic(1)
-		lw.LabelColored(fmt.Sprintf("%d modpacks", len(b.results)), "CC", a.pal.Dim)
+		lw.LabelColored(T("browse.count", len(b.results)), "CC", a.pal.Dim)
 	}
 }
 
@@ -197,7 +195,7 @@ func (a *App) fetchPage(b *browseState, gen int) {
 			if first {
 				b.err = err.Error()
 			} else {
-				b.moreErr = "Could not load more: " + err.Error()
+				b.moreErr = T("browse.moreError", err.Error())
 			}
 			return
 		}
@@ -313,7 +311,7 @@ func (a *App) packDetails(w *nucular.Window, b *browseState, p platform.Project)
 		iconURL = b.details.IconURL
 	}
 	iconSide := a.sc(64)
-	meta := fmt.Sprintf("by %s · %s downloads", p.Author, humanCount(p.Downloads))
+	meta := T("browse.byLine", p.Author, humanCount(p.Downloads))
 	if len(p.Categories) > 0 {
 		meta += " · " + strings.Join(p.Categories, ", ")
 	}
@@ -368,10 +366,10 @@ func (a *App) packDetails(w *nucular.Window, b *browseState, p platform.Project)
 
 	// install controls
 	w.Row(28).Static(90, 0)
-	w.LabelColored("Version", "LC", pal.Dim)
+	w.LabelColored(T("upd.version"), "LC", pal.Dim)
 	switch {
 	case b.filesBusy:
-		w.Label("Loading versions…", "LC")
+		w.Label(T("browse.loadingVersions"), "LC")
 	case b.filesErr != "":
 		w.LabelColored(b.filesErr, "LC", pal.Err)
 	default:
@@ -386,18 +384,18 @@ func (a *App) packDetails(w *nucular.Window, b *browseState, p platform.Project)
 		b.fileSel = comboList(w, a, items, b.fileSel)
 	}
 	w.Row(28).Static(90, 115, 150, 0)
-	w.LabelColored("Format", "LC", pal.Dim)
-	if w.OptionText("Instance", b.format == instance.FormatInstance) {
+	w.LabelColored(T("inst.kv.format"), "LC", pal.Dim)
+	if w.OptionText(T("browse.formatInstance"), b.format == instance.FormatInstance) {
 		b.format = instance.FormatInstance
 	}
-	if w.OptionText("Full (standalone)", b.format == instance.FormatFull) {
+	if w.OptionText(T("browse.formatFull"), b.format == instance.FormatFull) {
 		b.format = instance.FormatFull
 	}
-	w.CheckboxText("Check for updates", &b.checkUpd)
+	w.CheckboxText(T("browse.checkUpdates"), &b.checkUpd)
 	w.Row(30).Static(90, 0, 150)
-	w.LabelColored("Name", "LC", pal.Dim)
+	w.LabelColored(T("create.name"), "LC", pal.Dim)
 	b.instName.Edit(w)
-	if w.ButtonText("Install modpack") && len(b.files) > 0 {
+	if w.ButtonText(T("browse.install")) && len(b.files) > 0 {
 		a.installPack(b, p, b.files[b.fileSel])
 	}
 
@@ -414,24 +412,24 @@ func (a *App) packDetails(w *nucular.Window, b *browseState, p platform.Project)
 		switch {
 		case b.detBusy:
 			g.Row(24).Dynamic(1)
-			g.LabelColored("Loading description…", "LC", pal.Dim)
+			g.LabelColored(T("browse.loadingDesc"), "LC", pal.Dim)
 		case b.detErr != "":
 			g.Row(60).Dynamic(1)
-			g.LabelWrapColored("Could not load the description: "+b.detErr, pal.Err)
+			g.LabelWrapColored(T("browse.descError", b.detErr), pal.Err)
 		case len(b.desc.blocks) == 0 && len(galleryShown(b.details)) == 0:
 			g.Row(24).Dynamic(1)
-			g.LabelColored("This modpack has no description.", "LC", pal.Dim)
+			g.LabelColored(T("browse.noDesc"), "LC", pal.Dim)
 		default:
 			a.drawDesc(g, &b.desc)
 			if gal := galleryShown(b.details); len(gal) > 0 {
 				g.Row(30).Dynamic(1)
-				g.LabelColored("Gallery", "LB", pal.Accent)
+				g.LabelColored(T("browse.gallery"), "LB", pal.Accent)
 				gw := b.desc.layoutW
 				for _, u := range gal {
 					img, ok, err := a.images.get(u, gw, a.sc(400), pal.Bg)
 					if !ok {
 						g.Row(20).Dynamic(1)
-						g.LabelColored("Loading image…", "LC", pal.Dim)
+						g.LabelColored(T("common.loadingImage"), "LC", pal.Dim)
 						continue
 					}
 					if err != nil {
@@ -472,7 +470,7 @@ func (a *App) installPack(b *browseState, p platform.Project, f platform.File) {
 	a.selInst = in.Dir()
 	key, workers := a.settings.CurseForgeKey, a.settings.Downloads
 	prov := b.provider(key)
-	a.startTask("Installing "+name, func(ctx context.Context, rep func(string, int, int)) error {
+	a.startTask(T("task.installing", name), func(ctx context.Context, rep func(string, int, int)) error {
 		if err := prov.InstallPack(ctx, in, f, workers, platform.Reporter(rep)); err != nil {
 			return err
 		}

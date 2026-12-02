@@ -51,7 +51,7 @@ func (g *groupsState) find(id string) *config.Group {
 
 func (a *App) saveGroups() {
 	if err := config.SaveGroups(a.groups.list); err != nil {
-		a.noticeLocked("Could not save groups: "+err.Error(), true)
+		a.noticeLocked(T("groups.saveError", err.Error()), true)
 		return
 	}
 	slog.Debug("groups saved", "count", len(a.groups.list))
@@ -87,7 +87,7 @@ func (a *App) instanceList(lw *nucular.Window) {
 	}
 	if rest := byGroup[""]; len(rest) > 0 {
 		if len(a.groups.list) > 0 {
-			if a.groupHeader(lw, "Ungrouped", a.pal.Dim, len(rest), a.groups.restFolded) {
+			if a.groupHeader(lw, T("groups.ungrouped"), a.pal.Dim, len(rest), a.groups.restFolded) {
 				a.groups.restFolded = !a.groups.restFolded
 			}
 		}
@@ -177,7 +177,7 @@ func (a *App) colorRow(w *nucular.Window, cur string) string {
 		widths = append(widths, 24)
 	}
 	w.Row(24).Static(widths...)
-	w.LabelColored("Colour", "LC", a.pal.Dim)
+	w.LabelColored(T("groups.colour"), "LC", a.pal.Dim)
 	picked := ""
 	for _, hex := range config.GroupColors {
 		c, _ := config.ParseColor(hex)
@@ -191,18 +191,17 @@ func (a *App) colorRow(w *nucular.Window, cur string) string {
 // groupEditor is shown in the details pane of the Instances tab.
 func (a *App) groupEditor(w *nucular.Window) {
 	g := &a.groups
-	a.heading(w, "Instance groups")
-	w.Row(22).Dynamic(1)
-	w.LabelColored("Groups are shown as coloured sections in the instance list. Click a group header to fold it.", "LC", a.pal.Dim)
+	a.heading(w, T("groups.title"))
+	a.hint(w, 0, T("groups.hint"), a.pal.Dim)
 
 	// new group
 	w.Row(10).Dynamic(1)
 	w.Spacing(1)
-	a.heading(w, "New group")
+	a.heading(w, T("groups.new"))
 	w.Row(28).Static(130, 0, 120)
-	w.LabelColored("Name", "LC", a.pal.Dim)
+	w.LabelColored(T("create.name"), "LC", a.pal.Dim)
 	ev := g.newName.Edit(w)
-	if (w.ButtonText("+ Create") || ev&nucular.EditCommitted != 0) && fieldText(g.newName) != "" {
+	if (w.ButtonText(T("groups.create")) || ev&nucular.EditCommitted != 0) && fieldText(g.newName) != "" {
 		gr := config.Group{ID: config.NewGroupID(), Name: fieldText(g.newName), Color: g.newCol}
 		slog.Info("group created", "group", gr.Name, "color", gr.Color)
 		g.list = append(g.list, gr)
@@ -224,7 +223,7 @@ func (a *App) groupEditor(w *nucular.Window) {
 	if len(g.list) > 0 {
 		w.Row(10).Dynamic(1)
 		w.Spacing(1)
-		a.heading(w, "Groups")
+		a.heading(w, T("groups.list"))
 	}
 	del, move, dir := -1, -1, 0
 	for i := range g.list {
@@ -240,9 +239,9 @@ func (a *App) groupEditor(w *nucular.Window) {
 		a.groupHeader(w, gr.Name, groupColor(gr), count, false)
 
 		w.Row(28).Static(130, 0, 90)
-		w.LabelColored("Name", "LC", a.pal.Dim)
+		w.LabelColored(T("create.name"), "LC", a.pal.Dim)
 		ev := g.names[gr.ID].Edit(w)
-		if (w.ButtonText("Rename") || ev&nucular.EditCommitted != 0) && fieldText(g.names[gr.ID]) != "" {
+		if (w.ButtonText(T("groups.rename")) || ev&nucular.EditCommitted != 0) && fieldText(g.names[gr.ID]) != "" {
 			gr.Name = fieldText(g.names[gr.ID])
 			a.saveGroups()
 		}
@@ -252,15 +251,15 @@ func (a *App) groupEditor(w *nucular.Window) {
 			a.saveGroups()
 		}
 		w.Row(28).Static(130, 110, 70, 44, 44, 0, 90)
-		w.LabelColored("Custom colour", "LC", a.pal.Dim)
+		w.LabelColored(T("groups.customColour"), "LC", a.pal.Dim)
 		ev = g.hexes[gr.ID].Edit(w)
-		if w.ButtonText("Set") || ev&nucular.EditCommitted != 0 {
+		if w.ButtonText(T("groups.set")) || ev&nucular.EditCommitted != 0 {
 			if c, ok := config.ParseColor(fieldText(g.hexes[gr.ID])); ok {
 				gr.Color = config.FormatColor(c)
 				setField(g.hexes[gr.ID], gr.Color)
 				a.saveGroups()
 			} else {
-				a.noticeLocked("Colour must look like #e84a8a", true)
+				a.noticeLocked(T("groups.badColour"), true)
 			}
 		}
 		if w.ButtonText("▲") && i > 0 {
@@ -270,7 +269,7 @@ func (a *App) groupEditor(w *nucular.Window) {
 			move, dir = i, 1
 		}
 		w.Spacing(1)
-		if w.ButtonText("Delete") {
+		if w.ButtonText(T("common.delete")) {
 			del = i
 		}
 	}
@@ -280,7 +279,7 @@ func (a *App) groupEditor(w *nucular.Window) {
 	}
 	if del >= 0 {
 		gr := g.list[del]
-		a.askConfirm("Delete group", "Delete the group \""+gr.Name+"\"? Its instances are kept and become ungrouped.", func() {
+		a.askConfirm(T("groups.deleteTitle"), T("groups.deleteConfirm", gr.Name), func() {
 			slog.Info("group deleted", "group", gr.Name)
 			kept := g.list[:0]
 			for _, x := range g.list {
@@ -302,7 +301,7 @@ func (a *App) groupEditor(w *nucular.Window) {
 	w.Row(14).Dynamic(1)
 	w.Spacing(1)
 	w.Row(30).Static(160)
-	if w.ButtonText("Done") {
+	if w.ButtonText(T("common.done")) {
 		g.editing = false
 	}
 }
@@ -310,8 +309,8 @@ func (a *App) groupEditor(w *nucular.Window) {
 // groupPicker is the "Group" row in the instance settings.
 func (a *App) groupPicker(w *nucular.Window, in *instance.Instance) {
 	w.Row(28).Static(130, 300, 120)
-	w.LabelColored("Group", "LC", a.pal.Dim)
-	items := []string{"None"}
+	w.LabelColored(T("groups.group"), "LC", a.pal.Dim)
+	items := []string{T("groups.none")}
 	sel := 0
 	for i, gr := range a.groups.list {
 		items = append(items, gr.Name)
@@ -327,7 +326,7 @@ func (a *App) groupPicker(w *nucular.Window, in *instance.Instance) {
 		}
 		in.Save()
 	}
-	if w.ButtonText("Edit groups…") {
+	if w.ButtonText(T("groups.edit")) {
 		a.groups.editing = true
 	}
 }

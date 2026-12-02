@@ -57,18 +57,10 @@ var accentColors = map[string][2]color.RGBA{
 // AccentLabel is the display name of an accent.
 func AccentLabel(a string) string {
 	switch a {
-	case config.AccentRed:
-		return "Red"
-	case config.AccentGray:
-		return "Gray"
-	case config.AccentLime:
-		return "Lime"
-	case config.AccentYellow:
-		return "Yellow"
-	case config.AccentBlue:
-		return "Blue"
+	case config.AccentRed, config.AccentGray, config.AccentLime, config.AccentYellow, config.AccentBlue:
+		return T("accent." + a)
 	}
-	return "Pink"
+	return T("accent.pink")
 }
 
 func lightTheme(acc color.RGBA) (nstyle.ColorTable, palette) {

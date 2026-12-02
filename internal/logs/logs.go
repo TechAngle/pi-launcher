@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"pi/internal/config"
+	"pi/internal/i18n"
 )
 
 // Level of a log line.
@@ -142,11 +143,11 @@ func EditorLabel(id string) string {
 	case config.EditorSublime:
 		return "Sublime Text"
 	case config.EditorNotepad:
-		return "Notepad"
+		return i18n.T("editor.notepad")
 	case config.EditorCustom:
-		return "Custom program"
+		return i18n.T("editor.custom")
 	default:
-		return "System default"
+		return i18n.T("editor.system")
 	}
 }
 

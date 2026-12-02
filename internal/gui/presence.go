@@ -8,16 +8,17 @@ import (
 	"pi/internal/launcher"
 )
 
-// tabPresence is the second line of the Discord status while in the launcher.
+// tabPresence holds the translation keys of the second line of the Discord
+// status while in the launcher.
 var tabPresence = [tabCount]string{
-	tabInstances:  "Choosing an instance",
-	tabCreate:     "Creating a new instance",
-	tabModrinth:   "Browsing Modrinth modpacks",
-	tabCurseForge: "Browsing CurseForge modpacks",
-	tabMods:       "Managing mods",
-	tabJava:       "Setting up Java",
-	tabLogs:       "Reading logs",
-	tabSettings:   "In settings",
+	tabInstances:  "presence.instances",
+	tabCreate:     "presence.create",
+	tabModrinth:   "presence.modrinth",
+	tabCurseForge: "presence.curseforge",
+	tabMods:       "presence.mods",
+	tabJava:       "presence.java",
+	tabLogs:       "presence.logs",
+	tabSettings:   "presence.settings",
 }
 
 // presenceLoop shows "In the launcher" on Discord from the moment the window
@@ -39,8 +40,8 @@ func (a *App) presenceLoop() {
 			dc := config.Discord()
 			a.mu.Lock()
 			act := discord.Activity{
-				Details:    "In the launcher",
-				State:      tabPresence[a.tab],
+				Details:    T("presence.inLauncher"),
+				State:      T(tabPresence[a.tab]),
 				Start:      opened,
 				LargeImage: dc.LargeImage,
 				LargeText:  launcher.Name + " " + launcher.Version,

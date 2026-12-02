@@ -28,8 +28,8 @@ func (a *App) logsTabUI(w *nucular.Window) {
 		l.loaded = true
 	}
 	w.Row(30).Static(200, 110, 0)
-	w.LabelColored("Game logs", "LC", a.pal.Accent)
-	if w.ButtonText("Refresh") {
+	w.LabelColored(T("logs.title"), "LC", a.pal.Accent)
+	if w.ButtonText(T("common.refresh")) {
 		l.files = logs.List()
 	}
 	w.Spacing(1)
@@ -48,7 +48,7 @@ func (a *App) logsTabUI(w *nucular.Window) {
 		running := a.runningSessions()
 		if len(running) > 0 {
 			lw.Row(22).Dynamic(1)
-			lw.LabelColored("Live", "LC", a.pal.Dim)
+			lw.LabelColored(T("logs.live"), "LC", a.pal.Dim)
 			for _, s := range running {
 				lw.Row(26).Dynamic(1)
 				if lw.ButtonText("● " + s.Instance.Name) {
@@ -56,11 +56,11 @@ func (a *App) logsTabUI(w *nucular.Window) {
 				}
 			}
 			lw.Row(22).Dynamic(1)
-			lw.LabelColored("Saved", "LC", a.pal.Dim)
+			lw.LabelColored(T("logs.saved"), "LC", a.pal.Dim)
 		}
 		if len(names) == 0 {
 			lw.Row(24).Dynamic(1)
-			lw.Label("No logs yet", "LC")
+			lw.Label(T("logs.none"), "LC")
 		}
 		for _, n := range names {
 			lw.Row(26).Dynamic(1)
@@ -75,10 +75,10 @@ func (a *App) logsTabUI(w *nucular.Window) {
 		files := l.files[l.selected]
 		if len(files) > 0 {
 			fw.Row(30).Static(150, 150, 0)
-			if fw.ButtonText("Open folder") {
+			if fw.ButtonText(T("inst.openFolder")) {
 				logs.OpenDefault(filepath.Dir(files[0].Path))
 			}
-			if fw.ButtonText("Open newest") {
+			if fw.ButtonText(T("logs.openNewest")) {
 				a.openFileViewer(files[0].Path)
 			}
 			fw.Spacing(1)
@@ -87,12 +87,12 @@ func (a *App) logsTabUI(w *nucular.Window) {
 			fw.Row(28).Static(0, 90, 100, 130)
 			fw.Label(f.Name, "LC")
 			fw.LabelColored(humanSize(f.Size), "RC", a.pal.Dim)
-			if fw.ButtonText("View") {
+			if fw.ButtonText(T("logs.view")) {
 				a.openFileViewer(f.Path)
 			}
-			if fw.ButtonText("Open in editor") {
+			if fw.ButtonText(T("logs.openEditor")) {
 				if err := logs.OpenInEditor(f.Path); err != nil {
-					a.noticeLocked("Could not open editor: "+err.Error(), true)
+					a.noticeLocked(T("logs.editorError", err.Error()), true)
 				}
 			}
 		}
@@ -153,7 +153,7 @@ func (a *App) openFileViewer(path string) {
 }
 
 func (a *App) openLiveViewer(s *launcher.Session) {
-	v := a.newViewer(s.Instance.Name + " — live log")
+	v := a.newViewer(T("logs.liveTitle", s.Instance.Name))
 	v.sess = s
 	v.path = s.LogPath
 	a.showViewer(v)
@@ -162,7 +162,7 @@ func (a *App) openLiveViewer(s *launcher.Session) {
 func (a *App) showViewer(v *logViewer) {
 	a.viewerCount++
 	off := 30 * (a.viewerCount % 6)
-	a.wnd.PopupOpen("Log: "+v.title,
+	a.wnd.PopupOpen(T("logs.popupTitle", v.title),
 		nucular.WindowTitle|nucular.WindowBorder|nucular.WindowMovable|nucular.WindowScalable|nucular.WindowClosable|nucular.WindowNoScrollbar|nucular.WindowNonmodal,
 		rect.Rect{X: 60 + off, Y: 40 + off, W: 1000, H: 620}, true, v.update)
 }
@@ -246,7 +246,7 @@ func (v *logViewer) update(w *nucular.Window) {
 	}
 
 	w.Row(28).Static(60, 200, 70, 60, 60, 70, 60, 70, 65, 80, 0)
-	w.Label("Filter:", "LC")
+	w.Label(T("logs.filter"), "LC")
 	v.search.Edit(w)
 	if n := fieldText(v.search); n != v.needle {
 		v.needle = n
@@ -255,41 +255,41 @@ func (v *logViewer) update(w *nucular.Window) {
 	for _, cb := range []struct {
 		name string
 		val  *bool
-	}{{"Debug", &v.showDebug}, {"Info", &v.showInfo}, {"Warn", &v.showWarn}, {"Error", &v.showError}, {"Other", &v.showOther}} {
+	}{{T("logs.level.debug"), &v.showDebug}, {T("logs.level.info"), &v.showInfo}, {T("logs.level.warn"), &v.showWarn}, {T("logs.level.error"), &v.showError}, {T("logs.level.other"), &v.showOther}} {
 		if w.CheckboxText(cb.name, cb.val) {
 			v.rebuild = true
 		}
 	}
-	if w.CheckboxText("Wrap", &v.wrap) {
+	if w.CheckboxText(T("logs.wrap"), &v.wrap) {
 		v.rebuild = true
 	}
-	w.CheckboxText("Follow", &v.follow)
+	w.CheckboxText(T("logs.follow"), &v.follow)
 	w.Spacing(1)
 
 	w.Row(28).Static(130, 130, 110, 0)
-	if w.ButtonText("Open in editor") && v.path != "" {
+	if w.ButtonText(T("logs.openEditor")) && v.path != "" {
 		if err := logs.OpenInEditor(v.path); err != nil {
-			a.noticeLocked("Could not open editor: "+err.Error(), true)
+			a.noticeLocked(T("logs.editorError", err.Error()), true)
 		}
 	}
-	if w.ButtonText("Open folder") && v.path != "" {
+	if w.ButtonText(T("inst.openFolder")) && v.path != "" {
 		logs.OpenDefault(filepath.Dir(v.path))
 	}
-	if w.ButtonText("Copy all") {
+	if w.ButtonText(T("logs.copyAll")) {
 		w.SetClipboard(strings.Join(v.lines, "\n"))
 	}
-	status := fmt.Sprintf("%d lines", len(v.lines))
+	status := T("logs.lines", len(v.lines))
 	if v.cut {
-		status = fmt.Sprintf("last %d lines (open in editor for all)", len(v.lines))
+		status = T("logs.lastLines", len(v.lines))
 	}
 	if v.needle != "" {
-		status += fmt.Sprintf(" · %d matches", v.matches)
+		status += " · " + T("logs.matches", v.matches)
 	}
 	if v.sess != nil {
 		if v.sess.Running() {
-			status += " · running"
+			status += " · " + T("logs.running")
 		} else {
-			status += " · finished"
+			status += " · " + T("logs.finished")
 		}
 	}
 	if v.err != "" {

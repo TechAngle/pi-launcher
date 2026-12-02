@@ -3,7 +3,6 @@ package gui
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -36,7 +35,7 @@ func (a *App) checkUpdates(manual bool) {
 		return
 	}
 	a.upd.checking = true
-	a.upd.msg, a.upd.msgErr = "Checking for updates…", false
+	a.upd.msg, a.upd.msgErr = T("upd.checking"), false
 	a.mu.Unlock()
 	a.wnd.Changed()
 
@@ -50,18 +49,18 @@ func (a *App) checkUpdates(manual bool) {
 	u.checking = false
 	switch {
 	case errors.Is(err, update.ErrNoReleases):
-		u.msg, u.msgErr = "No releases are published yet.", false
+		u.msg, u.msgErr = T("upd.noReleases"), false
 	case err != nil:
-		u.msg, u.msgErr = "Update check failed: "+err.Error(), true
+		u.msg, u.msgErr = T("upd.failed", err.Error()), true
 		if !manual {
 			slog.Info("automatic update check skipped", "err", err)
 			return
 		}
 	case r == nil:
-		u.msg, u.msgErr = fmt.Sprintf("PI Launcher %s is the latest version.", launcher.Version), false
+		u.msg, u.msgErr = T("upd.latest", launcher.Version), false
 	default:
 		u.latest = r
-		u.msg, u.msgErr = fmt.Sprintf("PI Launcher %s is available.", r.Version), false
+		u.msg, u.msgErr = T("upd.available", r.Version), false
 		slog.Info("update available", "current", launcher.Version, "latest", r.Version)
 		if manual || r.Version != a.settings.SkipUpdate {
 			u.popup = true
@@ -80,9 +79,9 @@ func (a *App) openUpdatePopup() {
 	if r == nil {
 		return
 	}
-	text := fmt.Sprintf("PI Launcher %s is available — you have %s.", r.Version, launcher.Version)
+	text := T("upd.dialogText", r.Version, launcher.Version)
 	if !r.Published.IsZero() {
-		text += "\nReleased " + r.Published.Local().Format("2 January 2006") + "."
+		text += "\n" + T("upd.released", r.Published.Local().Format("2006-01-02"))
 	}
 	if notes := releaseNotes(r.Notes, 12); notes != "" {
 		text += "\n\n" + notes
@@ -94,7 +93,7 @@ func (a *App) openUpdatePopup() {
 	sp := float64(st.NormalWindow.Spacing.Y) / sc
 	lineH := float64(nucular.FontHeight(face)+a.sc(4))/sc + sp
 	h := int(float64(len(a.upd.lines))*lineH + (8 + sp) + (32 + sp) + 2*float64(st.NormalWindow.Padding.Y)/sc + float64(nucular.FontHeight(face))/sc + 30)
-	a.wnd.PopupOpen("Update available", nucular.WindowTitle|nucular.WindowBorder|nucular.WindowMovable|nucular.WindowNoScrollbar,
+	a.wnd.PopupOpen(T("upd.dialogTitle"), nucular.WindowTitle|nucular.WindowBorder|nucular.WindowMovable|nucular.WindowNoScrollbar,
 		rect.Rect{X: 220, Y: 110, W: updateDialogW, H: h}, true, a.updatePopup)
 }
 
@@ -114,21 +113,21 @@ func (a *App) updatePopup(w *nucular.Window) {
 	w.Row(8).Dynamic(1)
 	w.Spacing(1)
 	w.Row(32).Dynamic(4)
-	if w.ButtonText("Download") {
+	if w.ButtonText(T("upd.download")) {
 		a.openReleaseLink(r, true)
 		w.Close()
 	}
-	if w.ButtonText("Release page") {
+	if w.ButtonText(T("upd.releasePage")) {
 		a.openReleaseLink(r, false)
 		w.Close()
 	}
-	if w.ButtonText("Skip this version") {
+	if w.ButtonText(T("upd.skip")) {
 		a.settings.SkipUpdate = r.Version
 		config.Save(a.settings)
 		slog.Info("update skipped", "version", r.Version)
 		w.Close()
 	}
-	if w.ButtonText("Later") {
+	if w.ButtonText(T("upd.later")) {
 		w.Close()
 	}
 }
@@ -140,7 +139,7 @@ func (a *App) openReleaseLink(r *update.Release, download bool) {
 		url = r.AssetURL
 	}
 	if err := logs.OpenDefault(url); err != nil {
-		a.noticeLocked("Could not open the browser: "+err.Error(), true)
+		a.noticeLocked(T("notice.browserError", err.Error()), true)
 	}
 }
 
@@ -167,20 +166,20 @@ func releaseNotes(md string, max int) string {
 func (a *App) updateSettings(w *nucular.Window) (changed bool) {
 	cfg := &a.settings
 	u := &a.upd
-	a.heading(w, "Updates")
+	a.heading(w, T("upd.heading"))
 	w.Row(28).Static(130, 0)
-	w.LabelColored("Version", "LC", a.pal.Dim)
-	w.Label(fmt.Sprintf("%s %s · releases from github.com/%s", launcher.Name, launcher.Version, update.Repo), "LC")
+	w.LabelColored(T("upd.version"), "LC", a.pal.Dim)
+	w.Label(T("upd.versionLine", launcher.Name, launcher.Version, update.Repo), "LC")
 	w.Row(28).Static(130, 0)
 	w.Spacing(1)
-	if w.CheckboxText("Check for updates when the launcher starts", &cfg.CheckUpdates) {
+	if w.CheckboxText(T("upd.atStart"), &cfg.CheckUpdates) {
 		changed = true
 	}
 	w.Row(28).Static(130, 140, 0)
 	w.Spacing(1)
 	if u.checking {
-		w.Label("Checking…", "CC")
-	} else if w.ButtonText("Check now") {
+		w.Label(T("upd.checkingShort"), "CC")
+	} else if w.ButtonText(T("common.checkNow")) {
 		go a.checkUpdates(true)
 	}
 	if u.msg != "" {
@@ -197,14 +196,14 @@ func (a *App) updateSettings(w *nucular.Window) (changed bool) {
 	if r := u.latest; r != nil {
 		w.Row(28).Static(130, 140, 140, 0)
 		w.Spacing(1)
-		if w.ButtonText("Download") {
+		if w.ButtonText(T("upd.download")) {
 			a.openReleaseLink(r, true)
 		}
-		if w.ButtonText("Release page") {
+		if w.ButtonText(T("upd.releasePage")) {
 			a.openReleaseLink(r, false)
 		}
 		if cfg.SkipUpdate == r.Version {
-			w.LabelColored("(skipped at startup)", "LC", a.pal.Dim)
+			w.LabelColored(T("upd.skipped"), "LC", a.pal.Dim)
 		} else {
 			w.Spacing(1)
 		}

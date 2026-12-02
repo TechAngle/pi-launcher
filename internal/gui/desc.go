@@ -106,7 +106,7 @@ func (a *App) drawDesc(w *nucular.Window, d *descView) {
 			switch {
 			case !ok:
 				w.Row(20).Dynamic(1)
-				w.LabelColored("Loading image…", "LC", pal.Dim)
+				w.LabelColored(T("common.loadingImage"), "LC", pal.Dim)
 			case err == nil && img != nil:
 				a.centeredImage(w, img)
 			}

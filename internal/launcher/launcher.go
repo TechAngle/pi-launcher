@@ -19,6 +19,7 @@ import (
 	"pi/internal/applog"
 	"pi/internal/config"
 	"pi/internal/discord"
+	"pi/internal/i18n"
 	"pi/internal/instance"
 	"pi/internal/java"
 	"pi/internal/loaders"
@@ -179,7 +180,7 @@ func install(ctx context.Context, in *instance.Instance, rep Reporter, log Logge
 		return fmt.Errorf("cannot fetch version list: %w", err)
 	}
 	d := in.Runtime()
-	rep("Preparing "+in.MCVersion, 0, 1)
+	rep(i18n.T("stage.preparing", in.MCVersion), 0, 1)
 	if err := d.EnsureVanillaJSON(ctx, m, in.MCVersion); err != nil {
 		return err
 	}
@@ -192,7 +193,7 @@ func install(ctx context.Context, in *instance.Instance, rep Reporter, log Logge
 				return err
 			}
 		}
-		rep("Installing "+loaders.DisplayName(in.Loader), 0, 1)
+		rep(i18n.T("task.installing", loaders.DisplayName(in.Loader)), 0, 1)
 		id, err := loaders.Install(ctx, d, m, in.Loader, in.MCVersion, in.LoaderVersion, javaPath, log)
 		if err != nil {
 			return err
@@ -533,7 +534,7 @@ func presenceStart(in *instance.Instance, s *Session) {
 	}
 	dc := config.Discord()
 	act := discord.Activity{
-		Details:    "Playing " + in.Name,
+		Details:    i18n.T("presence.playing", in.Name),
 		State:      state,
 		Start:      s.Started,
 		LargeImage: dc.LargeImage,
