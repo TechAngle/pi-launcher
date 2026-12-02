@@ -1,0 +1,114 @@
+# PI Launcher (Project Independent Launcher)
+
+An offline-first Minecraft launcher written in Go with the [nucular](https://github.com/aarzilli/nucular) GUI library, with six accent themes (pink, red, gray, lime, yellow, blue), each on a white or black background.
+
+## Features
+
+- **Offline usernames.** The first run creates `PIL_player<4 digits>`. Add, remove and switch names from the **Username** list in the header (**⚙ Manage users…**) or in Settings. UUIDs are generated the same way vanilla servers do it for offline players.
+- **Two instance formats**, chosen when the instance is created and fixed after that:
+  - **Instance:** only the game files (mods, configs, saves) live in the instance folder. `versions/`, `libraries/` and `assets/` are shared in `<data>/shared`.
+  - **Full:** the instance folder holds its own complete copy of the version, so it is fully standalone.
+- **Vanilla, Fabric, Quilt, Forge and NeoForge.** Forge and NeoForge are installed by running their official installer with `--installClient`.
+- **Modrinth modpacks** (`.mrpack`) and **CurseForge modpacks** (`manifest.json` zips). The list keeps loading as you scroll, and each pack shows its full description with headings, lists and images (PNG, JPEG, GIF, WebP; SVG badges are skipped), plus its gallery. Each one gets an optional **"Check for updates"** checkbox and a one-click update. An update replaces only the files that came from the pack.
+- **Mods tab** for building an instance by hand:
+  - Search Modrinth or CurseForge, filtered to the instance's Minecraft version and loader.
+  - Required dependencies are installed automatically.
+  - Enable/disable (`.disabled`) or delete files, and update all mods at once.
+  - Works for resource packs and shader packs too.
+- **Java scanning like Prism.** It looks in:
+  - `JAVA_HOME` and `PATH`
+  - the Windows registry: JavaSoft, Adoptium, Zulu, Liberica, Microsoft, Corretto and Semeru keys
+  - vendor folders under Program Files
+  - Minecraft launcher runtimes (including the Store version)
+  - Prism, PolyMC, TLauncher and ATLauncher Java folders, plus `~/.jdks`, Scoop and SDKMAN
+
+  Each candidate is probed (`-XShowSettings:properties`) and duplicates are merged by `java.home`. Every Minecraft version automatically gets the Java major version it needs. You can override this globally or per instance.
+- **Logs.** Every launch writes `<data>/logs/<instance>/<timestamp>.log`. The built-in viewer has:
+  - colouring by level (debug/info/warn/error, stack traces, launcher lines)
+  - a filter box and per-level toggles
+  - wrap, and follow for live games
+  - copy
+  - a memory cap: each window keeps at most the last 50,000 lines, and a running game keeps its last 20,000 lines in memory. The log file always has everything.
+
+  **Open in editor** uses VS Code, Sublime Text, Notepad, the system default or a custom program (set this in Settings).
+
+## Discord Rich Presence
+
+As soon as the launcher window opens, your Discord profile shows **In the launcher** along with what you're doing, such as "Browsing Modrinth modpacks".
+
+While a game runs, the status switches to the instance name, Minecraft version, loader and play time. When the game closes, it goes back to the launcher status. Game status also works for `--run-full`.
+
+Discord limits how often a status can change, so tab switches show up within a few seconds. If Discord starts after the launcher, the launcher connects within about 15 seconds.
+
+It is on by default and uses the built-in PI Launcher application (ID `700342616775983196`). In **Settings → Discord Rich Presence** you can:
+
+- turn it off,
+- use another Application ID,
+- set an image: an asset key from the application's *Rich Presence → Art Assets*, or an `https://` link,
+- press **Test** to check that it works.
+
+The launcher talks to the desktop client over its local IPC pipe, so no extra libraries are needed.
+
+## Fonts
+
+Three fonts are embedded in the exe. Licenses are in [internal/gui/fonts/NOTICE.md](internal/gui/fonts/NOTICE.md).
+
+- **Interface:** Lato Semibold (SIL Open Font License).
+- **Symbols:** DejaVu Sans Bold fills in ♥ ▶ ■ ✕ ★, which Lato doesn't have.
+- **Log viewer:** DejaVu Sans Mono.
+
+## Building
+
+```powershell
+.\build.ps1
+```
+
+This runs `go build -tags nucular_shiny -ldflags "-H windowsgui -s -w" -o pi-launcher.exe ./cmd/pi-launcher`.
+
+- `-tags nucular_shiny` selects nucular's software renderer. The default Gio backend keeps every glyph as a separate GPU texture for each text colour and used about 200 MB. The software renderer uses about 70–90 MB. Building without the tag still works; it just uses more memory.
+- `-H windowsgui` hides the console for the GUI. CLI mode re-attaches to the console it was started from.
+
+To look at memory use, start the launcher with `PI_PPROF=127.0.0.1:6060` and open `http://127.0.0.1:6060/debug/pprof/`. Nothing listens unless the variable is set.
+
+## Command line
+
+```text
+pi-launcher --run-full --version <version> [--instance-name [name]] [--username <name>]
+pi-launcher --list
+pi-launcher --scan-java
+pi-launcher --help
+```
+
+`--run-full` starts the game without opening the launcher window. The game output goes to the console and to the log file.
+
+- If `--instance-name` is given with a name, that instance is used.
+- If `--instance-name` has no value, or is left out, the launcher uses an instance named after the version.
+
+Either way, if the instance doesn't exist yet it is created as a **Full** vanilla instance and installed first.
+
+## Data folder
+
+The data folder is `%APPDATA%\PILauncher` by default. To change it:
+
+- Put an empty `portable.txt` next to the exe to keep the data in `.\data`, or
+- set `PI_LAUNCHER_HOME`.
+
+## CurseForge
+
+The CurseForge API needs a free key. Get one at <https://console.curseforge.com> and paste it in **Settings → CurseForge**. Modrinth works without a key.
+
+## Tests
+
+```powershell
+go test ./internal/richdoc/ ./internal/discord/
+```
+
+These run offline: the description parser (Markdown and HTML) and the Discord presence logic.
+
+```powershell
+go test -tags integration ./internal/platform/
+```
+
+These integration tests use the network: they check loader version lists and a Modrinth mod install with its dependencies.
+
+`go test -tags integration ./internal/discord/` checks the Discord IPC connection. It needs the Discord desktop client to be running.
