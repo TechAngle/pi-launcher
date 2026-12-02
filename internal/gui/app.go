@@ -99,6 +99,7 @@ func Run() {
 	a.mods.init()
 	a.setTab.load(a.settings)
 	a.groups.load()
+	config.Discord() // creates discord_config.ini with the defaults on first start
 	w, h := a.settings.WindowWidth, a.settings.WindowHeight
 	if w < 800 || h < 500 {
 		w, h = 1180, 740
