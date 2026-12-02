@@ -4,6 +4,7 @@ go 1.26.1
 
 require (
 	github.com/aarzilli/nucular v0.0.0-20261124151617-37de78906f86
+	github.com/golang/freetype v0.0.0-20161208064710-d9be45aaf745
 	golang.org/x/image v0.38.0
 	golang.org/x/mobile v0.0.0-20231127183840-76ac6878050a
 	golang.org/x/net v0.48.0
@@ -18,9 +19,10 @@ require (
 	github.com/go-gl/glfw/v3.3/glfw v0.0.0-20231223183121-56fa3ac82ce7 // indirect
 	github.com/go-text/typesetting v0.3.5 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
-	github.com/golang/freetype v0.0.0-20161208064710-d9be45aaf745 // indirect
 	github.com/hashicorp/golang-lru v0.5.1 // indirect
 	github.com/jezek/xgb v1.1.1 // indirect
 	golang.org/x/exp/shiny v0.0.0-20250408133849-7e4ce0ab07d0 // indirect
 	golang.org/x/text v0.35.0 // indirect
 )
+
+replace github.com/aarzilli/nucular => ./third_party/nucular
