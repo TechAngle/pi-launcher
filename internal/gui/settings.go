@@ -199,6 +199,10 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 		w.Spacing(1)
 	}
 
+	if a.updateSettings(w) {
+		changed = true
+	}
+
 	a.heading(w, "Folders")
 	w.Row(28).Static(130, 0, 120)
 	w.LabelColored("Data folder", "LC", a.pal.Dim)

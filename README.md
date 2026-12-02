@@ -121,6 +121,10 @@ The data folder is `%APPDATA%\PILauncher` by default.
 
 `PI_LAUNCHER_HOME`, if set, overrides both.
 
+## Updates
+
+At startup PI Launcher asks GitHub for the latest release of `TechAngle/pi-launcher` (a fork's CI build uses its own repository). When a newer version is out, a dialog shows its release notes with **Download** (the Windows zip), **Release page**, **Skip this version** and **Later**. **Settings → Updates** turns the startup check off and has **Check now**. Development builds (a version that isn't a release tag, such as `0.1.0-dev` or a commit id) don't compare versions, so only **Check now** reports the latest release for them.
+
 ## Launcher log
 
 The launcher writes what it does to `<data>PILauncher.log`, using Go's `log/slog` text format. This is separate from the game logs in `<data>ogs`. It records:
