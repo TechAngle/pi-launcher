@@ -467,22 +467,44 @@ func (a *App) kv(w *nucular.Window, k, v string) {
 
 type confirmState struct {
 	text   string
+	lines  []string // text wrapped to the dialog width
+	yes    string
 	action func()
 }
 
 func (a *App) askConfirm(title, text string, action func()) {
-	a.confirm = confirmState{text: text, action: action}
+	a.askConfirmWide(title, text, "Yes", 460, action)
+}
+
+// askConfirmWide opens a confirmation dialog width (unscaled) pixels wide
+// that grows to fit the text; yes is the label of the confirm button.
+func (a *App) askConfirmWide(title, text, yes string, width int, action func()) {
+	face := a.wnd.Style().Font
+	lines := wrapText(face, text, a.sc(width-40))
+	// unscaled heights: text rows + gap row + button row, each followed by the
+	// window's row spacing, plus title bar and padding
+	st := a.wnd.Style()
+	sc := a.settings.Scale
+	sp := float64(st.NormalWindow.Spacing.Y)/sc
+	lineH := (float64(nucular.FontHeight(face)+a.sc(4)))/sc + sp
+	h := int(float64(len(lines))*lineH + (8 + sp) + (32 + sp) + 2*float64(st.NormalWindow.Padding.Y)/sc + float64(nucular.FontHeight(face))/sc + 30)
+	a.confirm = confirmState{text: text, lines: lines, yes: yes, action: action}
 	a.wnd.PopupOpen(title, nucular.WindowTitle|nucular.WindowBorder|nucular.WindowMovable|nucular.WindowNoScrollbar,
-		rect.Rect{X: 300, Y: 200, W: 460, H: 190}, true, a.confirmPopup)
+		rect.Rect{X: 260, Y: 140, W: width, H: h}, true, a.confirmPopup)
 }
 
 func (a *App) confirmPopup(w *nucular.Window) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	w.Row(80).Dynamic(1)
-	w.LabelWrap(a.confirm.text)
+	lineH := nucular.FontHeight(w.Master().Style().Font) + a.sc(4)
+	for _, l := range a.confirm.lines {
+		w.RowScaled(lineH).Dynamic(1)
+		w.Label(l, "LC")
+	}
+	w.Row(8).Dynamic(1)
+	w.Spacing(1)
 	w.Row(32).Dynamic(2)
-	if w.ButtonText("Yes") {
+	if w.ButtonText(a.confirm.yes) {
 		if a.confirm.action != nil {
 			a.confirm.action()
 		}
