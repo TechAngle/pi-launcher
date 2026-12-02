@@ -78,6 +78,7 @@ Game output is read as UTF-8: the launcher starts Java with `-Dstdout.encoding=U
 This runs `go build -tags nucular_shiny -ldflags "-H windowsgui -s -w" -o pi-launcher.exe ./cmd/pi-launcher`.
 
 - `-tags nucular_shiny` selects nucular's software renderer. The default Gio backend keeps every glyph as a separate GPU texture for each text colour and used about 200 MB. The software renderer uses about 70–90 MB. Building without the tag still works; it just uses more memory.
+- nucular comes from `third_party/nucular`, a copy with a crash fix (see `PI_LAUNCHER_PATCHES.md` there).
 - `-H windowsgui` hides the console for the GUI. CLI mode re-attaches to the console it was started from.
 
 To look at memory use, start the launcher with `PI_PPROF=127.0.0.1:6060` and open `http://127.0.0.1:6060/debug/pprof/`. Nothing listens unless the variable is set.
