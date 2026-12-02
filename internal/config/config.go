@@ -101,34 +101,29 @@ func defaults() Settings {
 var (
 	mu       sync.Mutex
 	rootDir  string
+	rootMode string
 	settings Settings
 )
 
-// Root returns the launcher data directory.
+// Root returns the launcher data directory, decided once per run:
 //
-// If a file named "portable.txt" lives next to the executable, the directory of
-// the executable is used ("portable mode"), otherwise %APPDATA%/PILauncher
-// (or the OS equivalent).
+//   - PI_LAUNCHER_HOME, if set;
+//   - portable mode: if "portable.txt" lives next to the executable, the
+//     "data" folder next to it;
+//   - otherwise %APPDATA%/PILauncher (or the OS equivalent).
 func Root() string {
 	mu.Lock()
 	defer mu.Unlock()
 	if rootDir != "" {
 		return rootDir
 	}
+	rootMode = RootDefault
 	if v := os.Getenv("PI_LAUNCHER_HOME"); v != "" {
-		rootDir = v
-	} else if exe, err := os.Executable(); err == nil {
-		dir := filepath.Dir(exe)
-		if _, err := os.Stat(filepath.Join(dir, "portable.txt")); err == nil {
-			rootDir = filepath.Join(dir, "data")
-		}
-	}
-	if rootDir == "" {
-		base, err := os.UserConfigDir()
-		if err != nil {
-			base = "."
-		}
-		rootDir = filepath.Join(base, "PILauncher")
+		rootDir, rootMode = v, RootEnv
+	} else if PortableEnabled() {
+		rootDir, rootMode = PortableDir(), RootPortable
+	} else {
+		rootDir = DefaultRoot()
 	}
 	os.MkdirAll(rootDir, 0o755)
 	return rootDir

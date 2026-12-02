@@ -12,6 +12,7 @@ import (
 )
 
 type settingsState struct {
+	portable    bool // portable.txt exists (applies on the next start)
 	newAccount *nucular.TextEditor
 	jvmArgs    *nucular.TextEditor
 	cfKey      *nucular.TextEditor
@@ -26,6 +27,7 @@ type settingsState struct {
 }
 
 func (s *settingsState) load(cfg config.Settings) {
+	s.portable = config.PortableEnabled()
 	s.newAccount = newField("")
 	s.jvmArgs = newField(cfg.JVMArgs)
 	s.cfKey = newField(cfg.CurseForgeKey)
@@ -201,9 +203,7 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 	if w.ButtonText("Open") {
 		logs.OpenDefault(config.Root())
 	}
-	w.Row(40).Static(130, 0)
-	w.Spacing(1)
-	w.LabelWrapColored(fmt.Sprintf("Put an empty portable.txt next to the launcher executable to keep data next to it, or set PI_LAUNCHER_HOME. Logs: %s", config.LogsDir()), a.pal.Dim)
+	a.portableSettings(w)
 
 	if changed {
 		if err := config.Save(*cfg); err != nil {
