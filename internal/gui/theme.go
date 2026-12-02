@@ -170,7 +170,8 @@ type fontSet struct {
 
 // makeStyle builds the nucular style, the text palette and the extra fonts
 // (monospace for logs, bigger faces for description headings).
-func makeStyle(accent string, dark bool, scale float64) (*nstyle.Style, palette, fontSet) {
+func makeStyle(cfg config.Settings) (*nstyle.Style, palette, fontSet, error) {
+	accent, dark, scale := cfg.Accent, cfg.Dark, cfg.Scale
 	cols, ok := accentColors[accent]
 	if !ok {
 		cols = accentColors[config.AccentPink]
@@ -183,22 +184,24 @@ func makeStyle(accent string, dark bool, scale float64) (*nstyle.Style, palette,
 		tbl, pal = lightTheme(cols[0])
 	}
 	st := nstyle.FromTable(tbl, scale)
-	size := int(13 * scale)
-	if f, err := font.NewFallbackFace(size, latoSemibold, dejaVuSansBold); err == nil {
-		st.Font = f
+	base := float64(cfg.FontSize)
+	if base <= 0 {
+		base = 13
 	}
+	px := func(pt float64) int { return int(pt * scale) }
+	var fs fontSet
+	var err error
+	fs.UI, err = newChainFace(cfg.UIFont, builtinLato, px(base), false, cfg.CJKFallback)
+	fs.H1, _ = newChainFace(cfg.UIFont, builtinLato, px(base*19/13), false, cfg.CJKFallback)
+	fs.H2, _ = newChainFace(cfg.UIFont, builtinLato, px(base*15.5/13), false, cfg.CJKFallback)
+	var monoErr error
+	fs.Mono, monoErr = newChainFace(cfg.LogFont, builtinDejaVuMono, px(base*12/13), true, cfg.CJKFallback)
+	if err == nil {
+		err = monoErr
+	}
+	st.Font = fs.UI
 	addSpacing(st, scale)
-	fs := fontSet{UI: st.Font, Mono: st.Font, H1: st.Font, H2: st.Font}
-	if f, err := font.NewFace(dejaVuSansMono, int(12*scale)); err == nil {
-		fs.Mono = f
-	}
-	if f, err := font.NewFallbackFace(int(19*scale), latoSemibold, dejaVuSansBold); err == nil {
-		fs.H1 = f
-	}
-	if f, err := font.NewFallbackFace(int(15.5*scale), latoSemibold, dejaVuSansBold); err == nil {
-		fs.H2 = f
-	}
-	return st, pal, fs
+	return st, pal, fs, err
 }
 
 // addSpacing gives widgets more breathing room than nucular's 2–4px defaults.

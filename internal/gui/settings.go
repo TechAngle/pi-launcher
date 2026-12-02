@@ -20,6 +20,9 @@ type settingsState struct {
 	discordImg *nucular.TextEditor
 	discordMsg string
 	discordErr bool
+	fontPath   *nucular.TextEditor
+	fontList   []fontChoice // built-in + installed (nil until scanned)
+	fontScan   bool
 	scale      float64
 	accSel     int
 }
@@ -32,6 +35,7 @@ func (s *settingsState) load(cfg config.Settings) {
 	s.customEd = newField(cfg.CustomEditor)
 	s.discordID = newField(cfg.DiscordClientID)
 	s.discordImg = newField(cfg.DiscordImage)
+	s.fontPath = newField("")
 	s.scale = cfg.Scale
 	s.accSel = cfg.Active
 }
@@ -69,6 +73,10 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 	if w.ButtonText("Apply") && s.scale != cfg.Scale {
 		cfg.Scale = s.scale
 		a.applyTheme()
+		changed = true
+	}
+
+	if a.fontSettings(w) {
 		changed = true
 	}
 

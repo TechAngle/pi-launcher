@@ -49,8 +49,7 @@ func (a *App) javaTabUI(w *nucular.Window) {
 		a.loadJavas(false)
 	}
 	a.heading(w, "Java installations")
-	w.Row(44).Dynamic(1)
-	w.LabelWrapColored("PI Launcher scans JAVA_HOME, PATH, the Windows registry, vendor folders (Adoptium, Zulu, Microsoft, Liberica, Corretto…), Minecraft launcher runtimes and other launchers' Java folders. By default the right Java version is picked automatically for every Minecraft version.", a.pal.Dim)
+	a.hint(w, 0, "PI Launcher scans JAVA_HOME, PATH, the Windows registry, vendor folders (Adoptium, Zulu, Microsoft, Liberica, Corretto…), Minecraft launcher runtimes and other launchers' Java folders. By default the right Java version is picked automatically for every Minecraft version.", a.pal.Dim)
 	w.Row(32).Static(160, 0)
 	if j.scanning {
 		w.Label("Scanning…", "CC")

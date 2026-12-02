@@ -117,8 +117,11 @@ func Run() {
 }
 
 func (a *App) applyTheme() {
-	st, pal, fonts := makeStyle(a.settings.Accent, a.settings.Dark, a.settings.Scale)
+	st, pal, fonts, err := makeStyle(a.settings)
 	a.pal, a.fonts = pal, fonts
+	if err != nil {
+		a.noticeLocked("Font: "+err.Error()+" (using the built-in font)", true)
+	}
 	a.wnd.SetStyle(st)
 }
 

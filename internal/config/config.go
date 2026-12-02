@@ -49,12 +49,17 @@ const (
 
 // Settings is persisted in <root>/settings.json.
 type Settings struct {
-	Accent   string   `json:"accent"`
-	Dark     bool     `json:"dark"`
-	Theme    string   `json:"theme,omitempty"` // legacy, migrated into Accent/Dark
-	Scale    float64  `json:"scale"`
-	Accounts []string `json:"accounts"`
-	Active   int      `json:"activeAccount"`
+	Accent string  `json:"accent"`
+	Dark   bool    `json:"dark"`
+	Theme  string  `json:"theme,omitempty"` // legacy, migrated into Accent/Dark
+	Scale  float64 `json:"scale"`
+	// Fonts: "" = built-in default, "builtin:<id>" or a path to a .ttf/.ttc file.
+	UIFont      string   `json:"uiFont"`
+	LogFont     string   `json:"logFont"`
+	FontSize    int      `json:"fontSize"`    // interface font size before UI scaling
+	CJKFallback bool     `json:"cjkFallback"` // also fall back to a Windows CJK font
+	Accounts    []string `json:"accounts"`
+	Active      int      `json:"activeAccount"`
 
 	MinMemoryMB int    `json:"minMemoryMB"`
 	MaxMemoryMB int    `json:"maxMemoryMB"`
@@ -83,6 +88,7 @@ func defaults() Settings {
 	return Settings{
 		Accent:      AccentPink,
 		Scale:       1.25,
+		FontSize:    13,
 		Accounts:    []string{NewDefaultUsername()},
 		MinMemoryMB: 512,
 		MaxMemoryMB: 4096,
@@ -162,6 +168,9 @@ func Load() Settings {
 	}
 	if s.Downloads <= 0 {
 		s.Downloads = 12
+	}
+	if s.FontSize < 8 || s.FontSize > 32 {
+		s.FontSize = 13
 	}
 	switch s.Theme {
 	case themePinkBlack:

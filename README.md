@@ -57,6 +57,12 @@ Three fonts are embedded in the exe. Licenses are in [internal/gui/fonts/NOTICE.
 - **Symbols:** DejaVu Sans Bold fills in ♥ ▶ ■ ✕ ★, which Lato doesn't have.
 - **Log viewer:** DejaVu Sans Mono.
 
+In **Settings → Fonts** you can choose the interface font and the log font from the built-in fonts or any installed TrueType font (`.ttf`, `.ttc`), or point to a font file. You can also change the font size. A preview line shows Latin, Cyrillic, Greek, symbols and CJK.
+
+Every font is a fallback chain: chosen font → DejaVu → Segoe UI Symbol → (optional) a Windows CJK font such as Microsoft YaHei. A character the chosen font lacks is taken from the next font that has it, instead of showing up as `?` or an empty box. The CJK fallback is off by default because it adds about 20 MB of memory.
+
+Game output is read as UTF-8: the launcher starts Java with `-Dstdout.encoding=UTF-8` (and related flags). Lines that still arrive in the Windows ANSI code page, which older Java versions use, are converted. Cyrillic chat and log messages no longer turn into `?`.
+
 ## Building
 
 ```powershell

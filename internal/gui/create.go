@@ -67,9 +67,7 @@ func (a *App) createTab(w *nucular.Window) {
 	if w.OptionText("Full (standalone version copy)", c.format == instance.FormatFull) {
 		c.format = instance.FormatFull
 	}
-	w.Row(36).Static(130, 0)
-	w.Spacing(1)
-	w.LabelWrapColored("Instance shares versions/libraries/assets with other instances; Full keeps a complete separate copy inside the instance folder. The format cannot be changed later.", a.pal.Dim)
+	a.hint(w, 130, "Instance shares versions/libraries/assets with other instances; Full keeps a complete separate copy inside the instance folder. The format cannot be changed later.", a.pal.Dim)
 
 	w.Row(28).Static(130, 0)
 	w.LabelColored("Loader", "LC", a.pal.Dim)
