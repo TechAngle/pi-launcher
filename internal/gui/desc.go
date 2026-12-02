@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"image/color"
 	"strings"
 	"unicode/utf8"
 
@@ -209,4 +210,25 @@ func fitRunes(word string, width int, measure func(string) int) int {
 		return n
 	}
 	return cut
+}
+
+// hint draws text wrapped at word boundaries, one row per line,
+// optionally indented by indent (unscaled) pixels. LabelWrap needs a fixed
+// row height that may be too short for the font and breaks words apart.
+func (a *App) hint(w *nucular.Window, indent int, text string, col color.RGBA) {
+	w.RowScaled(1).Dynamic(1)
+	width := w.WidgetBounds().W
+	w.Spacing(1)
+	st := a.wnd.Style()
+	width -= a.sc(indent) + 2*st.Text.Padding.X + st.GroupWindow.Spacing.X + 4
+	lineH := nucular.FontHeight(st.Font) + 2*st.Text.Padding.Y + 1
+	for _, l := range wrapText(st.Font, text, width) {
+		if indent > 0 {
+			w.RowScaled(lineH).StaticScaled(a.sc(indent), 0)
+			w.Spacing(1)
+		} else {
+			w.RowScaled(lineH).Dynamic(1)
+		}
+		w.LabelColored(l, "LC", col)
+	}
 }

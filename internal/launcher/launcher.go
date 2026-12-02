@@ -304,6 +304,9 @@ func Launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 	if in.JVMArgs != "" {
 		jvmArgs = strings.Fields(in.JVMArgs)
 	}
+	// print the game output as UTF-8 so non-Latin text (Cyrillic etc.) survives;
+	// put first so the user's own arguments can still override it
+	jvmArgs = append([]string{"-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Dsun.stdout.encoding=UTF-8", "-Dsun.stderr.encoding=UTF-8"}, jvmArgs...)
 	d := in.Runtime()
 	cmdSpec, err := d.BuildCommand(mojang.LaunchOptions{
 		VersionID:       in.VersionID,
@@ -375,7 +378,7 @@ func Launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 		sc := bufio.NewScanner(pr)
 		sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
 		for sc.Scan() {
-			writeLine(sc.Text())
+			writeLine(fixEncoding(sc.Text()))
 		}
 		io.Copy(io.Discard, pr)
 	}()
