@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -22,11 +23,33 @@ import (
 
 const UserAgent = "PILauncher/0.1 (offline minecraft launcher)"
 
-var Client = &http.Client{Timeout: 0, Transport: &http.Transport{
+var Client = &http.Client{Timeout: 0, Transport: logTransport{&http.Transport{
 	Proxy:               http.ProxyFromEnvironment,
 	MaxIdleConnsPerHost: 16,
 	IdleConnTimeout:     60 * time.Second,
-}}
+}}}
+
+// logTransport writes requests to the launcher log: failures and HTTP
+// errors as warnings, everything else at Debug level (PI_LOG_LEVEL=debug).
+// Headers are never logged (the CurseForge API key is sent in one).
+type logTransport struct{ next http.RoundTripper }
+
+func (t logTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	start := time.Now()
+	resp, err := t.next.RoundTrip(req)
+	took := time.Since(start).Round(time.Millisecond)
+	switch {
+	case err != nil:
+		if !errors.Is(err, context.Canceled) {
+			slog.Warn("http request failed", "method", req.Method, "url", req.URL.Redacted(), "err", err, "took", took)
+		}
+	case resp.StatusCode >= 400:
+		slog.Warn("http error", "method", req.Method, "url", req.URL.Redacted(), "status", resp.StatusCode, "took", took)
+	default:
+		slog.Debug("http", "method", req.Method, "url", req.URL.Redacted(), "status", resp.StatusCode, "took", took)
+	}
+	return resp, err
+}
 
 // Request performs an HTTP request and returns the body when the status is 2xx.
 func Request(ctx context.Context, method, url string, headers map[string]string, body any) ([]byte, error) {

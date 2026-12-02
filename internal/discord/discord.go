@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"sort"
 	"sync"
@@ -152,6 +153,7 @@ type Manager struct {
 	lastErr error
 	idle    *Activity // lowest priority, shown only when acts is empty
 	shown   *Activity // what Discord currently shows (nil = nothing / unknown)
+	logged  string    // last connection state written to the launcher log
 }
 
 type entry struct {
@@ -243,6 +245,7 @@ func (m *Manager) refresh(clientID string) {
 			m.c.setActivity(nil)
 			m.c.conn.Close()
 			m.c = nil
+			m.logState("disconnected", nil)
 		}
 		m.shown, m.lastErr = nil, nil
 		return
@@ -260,9 +263,11 @@ func (m *Manager) refresh(clientID string) {
 			c, err := dial(clientID)
 			if err != nil {
 				m.c, m.shown, m.lastErr = nil, nil, err
+				m.logState("unavailable", err)
 				return
 			}
 			m.c = c
+			m.logState("connected", nil)
 		}
 		err := m.c.setActivity(&cur)
 		if err == nil {
@@ -272,5 +277,23 @@ func (m *Manager) refresh(clientID string) {
 		// connection may have gone stale (Discord restarted): reconnect once
 		m.c.conn.Close()
 		m.c, m.shown, m.lastErr = nil, nil, err
+	}
+}
+
+// logState writes connection changes to the launcher log once (Discord being
+// closed would otherwise log a failure every retry).
+func (m *Manager) logState(state string, err error) {
+	key := state
+	if err != nil {
+		key += ": " + err.Error()
+	}
+	if key == m.logged {
+		return
+	}
+	m.logged = key
+	if err != nil {
+		slog.Info("discord rich presence "+state, "err", err)
+	} else {
+		slog.Info("discord rich presence " + state)
 	}
 }

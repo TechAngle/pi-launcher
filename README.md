@@ -110,6 +110,19 @@ The data folder is `%APPDATA%\PILauncher` by default.
 
 `PI_LAUNCHER_HOME`, if set, overrides both.
 
+## Launcher log
+
+The launcher writes what it does to `<data>PILauncher.log`, using Go's `log/slog` text format. This is separate from the game logs in `<data>ogs`. It records:
+
+- start and exit, with version, arguments and data folder,
+- background tasks: start, finish or failure, and how long they took,
+- installs and launches: Java choice, game PID, exit code and play time,
+- created and deleted instances, groups and mod files, and portable-mode changes,
+- Discord connection changes, failed HTTP requests, and errors shown in the status bar,
+- crashes (Go panics), with their stack traces.
+
+**Settings → Folders → Open log** opens it. **Detailed log**, or the environment variable `PI_LOG_LEVEL=debug`, adds every HTTP request and the Forge/NeoForge installer output. The file is appended across runs; at 5 MB it moves to `PILauncher.1.log` and a new one starts.
+
 ## CurseForge
 
 The CurseForge API needs a free key. Get one at <https://console.curseforge.com> and paste it in **Settings → CurseForge**. Modrinth works without a key.

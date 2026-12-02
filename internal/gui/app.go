@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"log/slog"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -14,6 +15,7 @@ import (
 	"github.com/aarzilli/nucular/label"
 	"github.com/aarzilli/nucular/rect"
 
+	"pi/internal/applog"
 	"pi/internal/config"
 	"pi/internal/instance"
 	"pi/internal/launcher"
@@ -116,7 +118,9 @@ func Run() {
 			}
 		}
 	}()
+	slog.Info("window opened", "scale", a.settings.Scale, "accent", a.settings.Accent, "dark", a.settings.Dark)
 	a.wnd.Main()
+	slog.Info("window closed")
 }
 
 func (a *App) applyTheme() {
@@ -182,13 +186,22 @@ func (a *App) selected() *instance.Instance {
 
 func (a *App) setNotice(msg string, isErr bool) {
 	a.mu.Lock()
-	a.notice, a.noticeErr, a.noticeTime = msg, isErr, time.Now()
+	a.noticeLocked(msg, isErr)
 	a.mu.Unlock()
 	a.wnd.Changed()
 }
 
 // noticeLocked is setNotice for callers that already hold mu.
+// noticeLocked shows msg in the status bar; errors also go to the launcher log.
 func (a *App) noticeLocked(msg string, isErr bool) {
+	if isErr {
+		slog.Warn("error shown", "text", msg)
+	}
+	a.showNotice(msg, isErr)
+}
+
+// showNotice shows msg without logging it (the caller already did).
+func (a *App) showNotice(msg string, isErr bool) {
 	a.notice, a.noticeErr, a.noticeTime = msg, isErr, time.Now()
 }
 
@@ -198,6 +211,8 @@ func (a *App) startTask(title string, fn func(ctx context.Context, rep func(stag
 	a.taskID++
 	t := &task{id: a.taskID, title: title, stage: "Starting…", cancel: cancel}
 	a.tasks = append(a.tasks, t)
+	slog.Info("task started", "task", title)
+	started := time.Now()
 	var last time.Time
 	rep := func(stage string, done, total int) {
 		now := time.Now()
@@ -213,19 +228,24 @@ func (a *App) startTask(title string, fn func(ctx context.Context, rep func(stag
 		}
 	}
 	go func() {
+		defer applog.Recover("task " + title)
 		err := fn(ctx, rep)
 		cancel()
+		took := time.Since(started).Round(time.Millisecond)
 		a.mu.Lock()
 		t.err = err
 		t.finished = time.Now()
 		if err != nil {
 			if ctx.Err() != nil && strings.Contains(err.Error(), "context canceled") {
-				a.noticeLocked(title+": cancelled", true)
+				slog.Info("task cancelled", "task", title, "took", took)
+				a.showNotice(title+": cancelled", true)
 			} else {
-				a.noticeLocked(title+" failed: "+err.Error(), true)
+				slog.Error("task failed", "task", title, "err", err, "took", took)
+				a.showNotice(title+" failed: "+err.Error(), true)
 			}
 		} else {
-			a.noticeLocked(title+": done", false)
+			slog.Info("task finished", "task", title, "took", took)
+			a.showNotice(title+": done", false)
 		}
 		if after != nil {
 			after(err)

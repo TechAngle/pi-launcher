@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 )
@@ -81,6 +82,16 @@ func PortableEnabled() bool {
 
 // SetPortable creates or removes portable.txt. Existing data is not moved.
 func SetPortable(on bool) error {
+	err := setPortable(on)
+	if err != nil {
+		slog.Error("can't change portable mode", "on", on, "marker", PortableMarker(), "err", err)
+	} else {
+		slog.Info("portable mode changed, applies after restart", "on", on, "marker", PortableMarker())
+	}
+	return err
+}
+
+func setPortable(on bool) error {
 	m := PortableMarker()
 	if m == "" {
 		return errors.New("can't find the launcher executable")

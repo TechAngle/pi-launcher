@@ -3,6 +3,7 @@ package gui
 import (
 	"fmt"
 	"image/color"
+	"log/slog"
 
 	"github.com/aarzilli/nucular"
 	"github.com/aarzilli/nucular/rect"
@@ -51,7 +52,9 @@ func (g *groupsState) find(id string) *config.Group {
 func (a *App) saveGroups() {
 	if err := config.SaveGroups(a.groups.list); err != nil {
 		a.noticeLocked("Could not save groups: "+err.Error(), true)
+		return
 	}
+	slog.Debug("groups saved", "count", len(a.groups.list))
 }
 
 func groupColor(gr *config.Group) color.RGBA {
@@ -201,6 +204,7 @@ func (a *App) groupEditor(w *nucular.Window) {
 	ev := g.newName.Edit(w)
 	if (w.ButtonText("+ Create") || ev&nucular.EditCommitted != 0) && fieldText(g.newName) != "" {
 		gr := config.Group{ID: config.NewGroupID(), Name: fieldText(g.newName), Color: g.newCol}
+		slog.Info("group created", "group", gr.Name, "color", gr.Color)
 		g.list = append(g.list, gr)
 		g.names[gr.ID], g.hexes[gr.ID] = newField(gr.Name), newField(gr.Color)
 		setField(g.newName, "")
@@ -277,6 +281,7 @@ func (a *App) groupEditor(w *nucular.Window) {
 	if del >= 0 {
 		gr := g.list[del]
 		a.askConfirm("Delete group", "Delete the group \""+gr.Name+"\"? Its instances are kept and become ungrouped.", func() {
+			slog.Info("group deleted", "group", gr.Name)
 			kept := g.list[:0]
 			for _, x := range g.list {
 				if x.ID != gr.ID {

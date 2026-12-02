@@ -2,6 +2,7 @@ package gui
 
 import (
 	"image/color"
+	"log/slog"
 	"os"
 	"os/exec"
 
@@ -89,8 +90,10 @@ func (a *App) restart() {
 	}
 	cmd := exec.Command(exe, os.Args[1:]...)
 	if err := cmd.Start(); err != nil {
+		slog.Error("restart failed", "err", err)
 		a.noticeLocked("Restart failed: "+err.Error(), true)
 		return
 	}
+	slog.Info("restarting", "newPid", cmd.Process.Pid)
 	go a.wnd.Close()
 }
