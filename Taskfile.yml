@@ -1,0 +1,101 @@
+# Tasks for PI Launcher (https://taskfile.dev). Run `task --list` to see them.
+version: '3'
+
+vars:
+  # v1.2.3 tag -> 1.2.3; otherwise the commit (e.g. a331474-dirty); "dev" without git
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+  VER: '{{trimPrefix "v" .VERSION}}'
+  # nucular's software renderer: the default Gio backend uploads every glyph as
+  # its own GPU texture and used ~200 MB; this one stays around 70 MB.
+  TAGS: nucular_shiny
+  LDFLAGS: -s -w -X pi/internal/launcher.Version={{.VER}}
+  EXE: '{{if eq OS "windows"}}.exe{{end}}'
+  DIST: dist
+
+tasks:
+  default:
+    cmds: [task: build]
+
+  build:
+    desc: Build the launcher for this machine (pi-launcher / pi-launcher.exe)
+    sources: ['**/*.go', go.mod, go.sum]
+    generates: ['pi-launcher{{.EXE}}']
+    cmds:
+      # -H windowsgui hides the console window for the GUI (CLI mode re-attaches)
+      - go build -tags {{.TAGS}} -ldflags "{{.LDFLAGS}}{{if eq OS "windows"}} -H windowsgui{{end}}" -o pi-launcher{{.EXE}} ./cmd/pi-launcher
+
+  run:
+    desc: Build and start the launcher (extra arguments after --, e.g. task run -- --list)
+    deps: [build]
+    cmds:
+      - ./pi-launcher{{.EXE}} {{.CLI_ARGS}}
+
+  test:
+    desc: Run the tests (launcher and the patched nucular copy)
+    cmds:
+      - go test -tags {{.TAGS}} ./...
+      # separate module, so it can't be part of ./...
+      - cd third_party/nucular && go test -run DrawChanged .
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet -tags {{.TAGS}} ./...
+
+  fmt:
+    desc: Format the Go code
+    cmds:
+      - gofmt -w cmd internal tools
+
+  fmt:check:
+    desc: Fail if any Go file is not gofmt-formatted
+    cmds:
+      - cmd: |
+          files=$(gofmt -l cmd internal tools)
+          if [ -n "$files" ]; then echo "not gofmt-formatted:"; echo "$files"; exit 1; fi
+
+  ci:
+    desc: What CI runs before building (format check, vet, tests)
+    cmds:
+      - task: fmt:check
+      - task: vet
+      - task: test
+
+  build:windows:
+    desc: Build dist/windows-amd64/pi-launcher.exe
+    cmds:
+      - task: cross
+        vars: {GOOS: windows, GOARCH: amd64, EXT: .exe, EXTRA: -H windowsgui}
+
+  build:linux:
+    desc: Build dist/linux-amd64/pi-launcher (static, no cgo)
+    cmds:
+      - task: cross
+        vars: {GOOS: linux, GOARCH: amd64}
+
+  cross:
+    internal: true
+    env:
+      GOOS: '{{.GOOS}}'
+      GOARCH: '{{.GOARCH}}'
+      CGO_ENABLED: '0'
+    cmds:
+      - go build -trimpath -tags {{.TAGS}} -ldflags "{{.LDFLAGS}} {{.EXTRA}}" -o {{.DIST}}/{{.GOOS}}-{{.GOARCH}}/pi-launcher{{.EXT}} ./cmd/pi-launcher
+
+  release:
+    desc: Build both platforms and pack them into dist/ (zip for Windows, tar.gz for Linux)
+    deps: [build:windows, build:linux]
+    vars:
+      W: '{{.DIST}}/pi-launcher-{{.VER}}-windows-amd64.zip'
+      L: '{{.DIST}}/pi-launcher-{{.VER}}-linux-amd64.tar.gz'
+    cmds:
+      - go run ./tools/pack {{.W}} {{.DIST}}/windows-amd64/pi-launcher.exe README.md
+      - go run ./tools/pack {{.L}} {{.DIST}}/linux-amd64/pi-launcher README.md
+      - cd {{.DIST}} && sha256sum $(basename {{.W}}) $(basename {{.L}}) > SHA256SUMS.txt
+      - echo "release files are in {{.DIST}}/"
+
+  clean:
+    desc: Remove build output
+    cmds:
+      - rm -rf {{.DIST}} pi-launcher pi-launcher.exe

@@ -3,3 +3,5 @@ pi-launcher.exe
 data/
 portable.txt
 *.exe~
+dist/
+/pi-launcher

@@ -25,10 +25,11 @@ import (
 	"pi/internal/mojang"
 )
 
-const (
-	Name    = "PI Launcher"
-	Version = "0.1.0"
-)
+const Name = "PI Launcher"
+
+// Version is set at build time for releases
+// (-ldflags "-X pi/internal/launcher.Version=1.2.3").
+var Version = "0.1.0-dev"
 
 // Reporter is used for progress output.
 type Reporter func(stage string, done, total int)

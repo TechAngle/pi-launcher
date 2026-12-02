@@ -1,0 +1,5 @@
+# Go files stay LF everywhere (gofmt expects it, also on Windows checkouts)
+*.go text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf
+*.s text eol=lf
