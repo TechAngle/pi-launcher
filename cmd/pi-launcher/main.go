@@ -9,11 +9,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/signal"
+	"runtime"
 	"strings"
 	"time"
 
+	"pi/internal/applog"
 	"pi/internal/config"
 	"pi/internal/gui"
 	"pi/internal/instance"
@@ -21,14 +24,30 @@ import (
 )
 
 func main() {
-	config.Load()
+	os.Exit(run())
+}
+
+// run is main without os.Exit, so deferred calls (closing the log) happen.
+func run() (code int) {
+	closeLog := applog.Init(config.Root())
+	defer closeLog()
+	defer applog.Recover("main")
+	start := time.Now()
 	args := os.Args[1:]
+	slog.Info("PI Launcher starting",
+		"version", launcher.Version, "os", runtime.GOOS, "arch", runtime.GOARCH, "go", runtime.Version(),
+		"pid", os.Getpid(), "args", args, "data", config.Root(), "dataMode", config.RootMode())
+	defer func() { slog.Info("PI Launcher exiting", "code", code, "uptime", time.Since(start).Round(time.Second)) }()
+	if config.Load().DebugLog {
+		applog.SetDebug(true)
+	}
 	if hasFlag(args, "--run-full") || hasFlag(args, "--scan-java") || hasFlag(args, "--list") || hasFlag(args, "--help") || hasFlag(args, "-h") {
 		attachConsole()
-		os.Exit(cli(args))
+		return cli(args)
 	}
 	startProfiler()
 	gui.Run()
+	return 0
 }
 
 func hasFlag(args []string, name string) bool {
@@ -126,6 +145,7 @@ func cli(args []string) int {
 		var err error
 		in, err = instance.New(instName, instance.FormatFull, version, "vanilla", "")
 		if err != nil {
+			slog.Error("cli: can't create instance", "name", instName, "version", version, "err", err)
 			fmt.Fprintln(os.Stderr, err)
 			return 1
 		}
@@ -151,12 +171,14 @@ func cli(args []string) int {
 	sess, err := launcher.Launch(ctx, in, launcher.LaunchOptions{Username: user, Echo: os.Stdout}, rep, func(s string) { fmt.Println("[PI]", s) })
 	fmt.Println()
 	if err != nil {
+		slog.Error("cli: launch failed", "instance", in.Name, "err", err)
 		fmt.Fprintln(os.Stderr, "[PI] launch failed:", err)
 		return 1
 	}
 	select {
 	case <-sess.Done():
 	case <-ctx.Done():
+		slog.Info("cli: interrupted, stopping the game", "instance", in.Name)
 		sess.Kill()
 		<-sess.Done()
 	}

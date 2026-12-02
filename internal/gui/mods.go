@@ -3,6 +3,7 @@ package gui
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -217,7 +218,11 @@ func (a *App) installedList(w *nucular.Window, in *instance.Instance) {
 		if w.ButtonText("✕") {
 			ff := *f
 			a.askConfirm("Delete file", "Delete "+ff.name+"?", func() {
-				os.Remove(filepath.Join(in.GameDir(), filepath.FromSlash(ff.rel)))
+				if err := os.Remove(filepath.Join(in.GameDir(), filepath.FromSlash(ff.rel))); err != nil {
+					a.noticeLocked("Could not delete "+ff.name+": "+err.Error(), true)
+				} else {
+					slog.Info("file deleted", "instance", in.Name, "file", ff.rel)
+				}
 				in.UntrackFile(ff.rel)
 				in.Save()
 				m.scanned = ""

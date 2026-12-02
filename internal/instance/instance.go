@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -105,6 +106,14 @@ func (i *Instance) Runtime() mojang.Dirs {
 func (i *Instance) NativesDir() string { return filepath.Join(i.dir, "natives") }
 
 func (i *Instance) Save() error {
+	if err := i.save(); err != nil {
+		slog.Warn("can't save instance", "instance", i.Name, "dir", i.dir, "err", err)
+		return err
+	}
+	return nil
+}
+
+func (i *Instance) save() error {
 	if err := os.MkdirAll(i.dir, 0o755); err != nil {
 		return err
 	}
@@ -213,15 +222,25 @@ func New(name, format, mc, loader, loaderVersion string) (*Instance, error) {
 	if err := os.MkdirAll(in.GameDir(), 0o755); err != nil {
 		return nil, err
 	}
-	return in, in.Save()
+	if err := in.Save(); err != nil {
+		return in, err
+	}
+	slog.Info("instance created", "instance", name, "format", format, "mc", mc, "loader", loader, "loaderVersion", loaderVersion, "dir", dir)
+	return in, nil
 }
 
 // Delete removes the instance folder (and its logs are kept).
 func (i *Instance) Delete() error {
 	if i.dir == "" || !strings.HasPrefix(filepath.Clean(i.dir), filepath.Clean(config.InstancesDir())) {
+		slog.Error("refusing to delete a folder outside the instances directory", "dir", i.dir)
 		return errors.New("refusing to delete a folder outside the instances directory")
 	}
-	return os.RemoveAll(i.dir)
+	if err := os.RemoveAll(i.dir); err != nil {
+		slog.Error("instance delete failed", "instance", i.Name, "dir", i.dir, "err", err)
+		return err
+	}
+	slog.Info("instance deleted", "instance", i.Name, "dir", i.dir)
+	return nil
 }
 
 // TrackFile records (or replaces) a managed file entry.

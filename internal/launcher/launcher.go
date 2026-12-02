@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"pi/internal/applog"
 	"pi/internal/config"
 	"pi/internal/discord"
 	"pi/internal/instance"
@@ -48,8 +50,10 @@ func Manifest(ctx context.Context) (*mojang.Manifest, error) {
 	}
 	m, err := mojang.FetchManifest(ctx, config.CacheDir())
 	if err != nil {
+		slog.Warn("version list unavailable", "err", err)
 		return nil, err
 	}
+	slog.Debug("version list loaded", "versions", len(m.Versions))
 	manifest = m
 	return m, nil
 }
@@ -82,7 +86,12 @@ func Javas(ctx context.Context) []java.Install {
 
 // ScanJava rescans the system for java installations.
 func ScanJava(ctx context.Context) []java.Install {
+	start := time.Now()
 	found := java.Scan(ctx, filepath.Join(config.Root(), "java"))
+	slog.Info("java scan finished", "found", len(found), applog.Since(start))
+	for _, j := range found {
+		slog.Debug("java found", "version", j.Version, "arch", j.Arch, "source", j.Source, "path", j.Path)
+	}
 	java.SaveCache(javaCachePath(), found)
 	javaMu.Lock()
 	javaFound, javaInit = found, true
@@ -92,32 +101,72 @@ func ScanJava(ctx context.Context) []java.Install {
 
 // ChooseJava picks a java executable for an instance.
 func ChooseJava(ctx context.Context, in *instance.Instance, required int) (string, error) {
+	p, why, err := chooseJava(ctx, in, required)
+	if err != nil {
+		slog.Warn("no suitable java", "required", required, "err", err)
+	} else {
+		slog.Info("java chosen", "path", p, "required", required, "why", why)
+	}
+	return p, err
+}
+
+func chooseJava(ctx context.Context, in *instance.Instance, required int) (path, why string, err error) {
 	if in != nil && in.JavaPath != "" {
 		if _, err := os.Stat(in.JavaPath); err == nil {
-			return in.JavaPath, nil
+			return in.JavaPath, "instance setting", nil
 		}
+		slog.Warn("java from instance settings is missing, choosing another", "path", in.JavaPath)
 	}
 	s := config.Get()
 	if s.DefaultJava != "" {
 		if _, err := os.Stat(s.DefaultJava); err == nil {
-			return s.DefaultJava, nil
+			return s.DefaultJava, "launcher setting", nil
 		}
+		slog.Warn("default java from settings is missing, choosing another", "path", s.DefaultJava)
 	}
 	installs := Javas(ctx)
 	if p := java.Pick(installs, required); p != nil {
-		return p.Path, nil
+		return p.Path, "automatic", nil
 	}
 	// last resort: anything that is at least the required version
 	for _, i := range installs {
 		if i.Major >= required {
-			return i.Path, nil
+			return i.Path, "automatic (newer than required)", nil
 		}
 	}
-	return "", fmt.Errorf("no Java %d+ found – install it (e.g. Adoptium Temurin %d) and press \"Scan\" on the Java tab", required, required)
+	return "", "", fmt.Errorf("no Java %d+ found – install it (e.g. Adoptium Temurin %d) and press \"Scan\" on the Java tab", required, required)
 }
 
 // Install installs the loader and every file needed to start the instance.
 func Install(ctx context.Context, in *instance.Instance, rep Reporter, log Logger) error {
+	start := time.Now()
+	slog.Info("install started", instAttrs(in)...)
+	err := install(ctx, in, rep, logTee(log))
+	if err != nil {
+		slog.Error("install failed", "instance", in.Name, "err", err, applog.Since(start))
+	} else {
+		slog.Info("install finished", "instance", in.Name, "versionId", in.VersionID, applog.Since(start))
+	}
+	return err
+}
+
+// instAttrs describes an instance for the launcher log.
+func instAttrs(in *instance.Instance) []any {
+	return []any{"instance", in.Name, "mc", in.MCVersion, "loader", in.LoaderLabel(), "format", in.Format, "dir", in.Dir()}
+}
+
+// logTee also sends installer output (Forge/NeoForge installers etc.) to
+// the launcher log at Debug level.
+func logTee(log Logger) Logger {
+	return func(s string) {
+		slog.Debug("installer", "line", s)
+		if log != nil {
+			log(s)
+		}
+	}
+}
+
+func install(ctx context.Context, in *instance.Instance, rep Reporter, log Logger) error {
 	if log == nil {
 		log = func(string) {}
 	}
@@ -245,6 +294,7 @@ func (s *Session) Err() error {
 
 // Kill terminates the game.
 func (s *Session) Kill() {
+	slog.Info("stopping the game", "instance", s.Instance.Name)
 	if s.cmd != nil && s.cmd.Process != nil {
 		s.cmd.Process.Kill()
 	}
@@ -277,6 +327,15 @@ type LaunchOptions struct {
 
 // Launch installs if necessary and starts the game.
 func Launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep Reporter, log Logger) (*Session, error) {
+	slog.Info("launch requested", instAttrs(in)...)
+	s, err := launch(ctx, in, opts, rep, log)
+	if err != nil {
+		slog.Error("launch failed", "instance", in.Name, "err", err)
+	}
+	return s, err
+}
+
+func launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep Reporter, log Logger) (*Session, error) {
 	if log == nil {
 		log = func(string) {}
 	}
@@ -289,6 +348,7 @@ func Launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 		if err := in.Runtime().Install(ctx, nil, in.VersionID, config.Get().Downloads, mojang.Reporter(rep)); err != nil {
 			// offline? try to continue anyway
 			log("warning: could not verify files: " + err.Error())
+			slog.Warn("could not verify game files, launching anyway", "instance", in.Name, "err", err)
 		}
 	}
 	s := config.Get()
@@ -367,6 +427,7 @@ func Launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 		logFile.Close()
 		return nil, err
 	}
+	slog.Info("game started", "instance", in.Name, "pid", cmd.Process.Pid, "java", javaPath, "versionId", in.VersionID, "user", user, "maxMemMB", maxMem, "log", logPath)
 	in.LastPlayed = time.Now()
 	in.Save()
 	presenceStart(in, sess)
@@ -394,6 +455,11 @@ func Launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 			code = -1
 		}
 		writeLine(fmt.Sprintf("[PI] Process exited with code %d after %s", code, time.Since(sess.Started).Round(time.Second)))
+		level := slog.LevelInfo
+		if code != 0 {
+			level = slog.LevelWarn
+		}
+		slog.Log(context.Background(), level, "game exited", "instance", in.Name, "code", code, "played", time.Since(sess.Started).Round(time.Second), "log", logPath)
 		logFile.Close()
 		presenceStop(sess)
 		sess.mu.Lock()

@@ -2,10 +2,13 @@ package gui
 
 import (
 	"fmt"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/aarzilli/nucular"
 
+	"pi/internal/applog"
 	"pi/internal/config"
 	"pi/internal/discord"
 	"pi/internal/logs"
@@ -202,6 +205,20 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 	w.Label(config.Root(), "LC")
 	if w.ButtonText("Open") {
 		logs.OpenDefault(config.Root())
+	}
+	w.Row(28).Static(130, 0, 120)
+	w.LabelColored("Launcher log", "LC", a.pal.Dim)
+	w.Label(applog.Path(), "LC")
+	if w.ButtonText("Open log") {
+		if err := logs.OpenInEditor(applog.Path()); err != nil {
+			a.noticeLocked("Could not open the log: "+err.Error(), true)
+		}
+	}
+	w.Row(28).Static(130, 0)
+	w.Spacing(1)
+	if w.CheckboxText("Detailed log (every download and installer line; for bug reports)", &cfg.DebugLog) {
+		applog.SetDebug(cfg.DebugLog || strings.EqualFold(os.Getenv("PI_LOG_LEVEL"), "debug"))
+		changed = true
 	}
 	a.portableSettings(w)
 

@@ -4,6 +4,7 @@ package config
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -80,6 +81,10 @@ type Settings struct {
 
 	Downloads     int  `json:"parallelDownloads"`
 	ShowSnapshots bool `json:"showSnapshots"`
+
+	// DebugLog adds Debug-level lines (every HTTP request, installer output)
+	// to PILauncher.log.
+	DebugLog bool `json:"debugLog"`
 }
 
 func defaults() Settings {
@@ -205,6 +210,15 @@ func Get() Settings {
 
 // Save stores the settings in memory and on disk.
 func Save(s Settings) error {
+	if err := save(s); err != nil {
+		slog.Warn("can't save settings", "err", err)
+		return err
+	}
+	slog.Debug("settings saved")
+	return nil
+}
+
+func save(s Settings) error {
 	mu.Lock()
 	settings = s
 	mu.Unlock()
