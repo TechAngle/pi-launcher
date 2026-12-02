@@ -88,10 +88,15 @@ Either way, if the instance doesn't exist yet it is created as a **Full** vanill
 
 ## Data folder
 
-The data folder is `%APPDATA%\PILauncher` by default. To change it:
+The data folder is `%APPDATA%\PILauncher` by default.
 
-- Put an empty `portable.txt` next to the exe to keep the data in `.\data`, or
-- set `PI_LAUNCHER_HOME`.
+**Portable mode** keeps everything (settings, instances, worlds, logs, cache) in a `data` folder next to the exe, so the launcher can live on a USB stick:
+
+- Turn it on or off in **Settings → Folders → Portable mode**. A caution explains that after the restart the launcher looks for all files in the local folder instead of the default one. Nothing is moved, so copy instances over yourself if you want them. **Restart now** applies it.
+- The setting is the `portable.txt` file next to the exe. You can also create or delete it by hand.
+- The exe must be in a writable folder, not Program Files.
+
+`PI_LAUNCHER_HOME`, if set, overrides both.
 
 ## CurseForge
 
