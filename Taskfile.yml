@@ -10,7 +10,6 @@ vars:
   # its own GPU texture and used ~200 MB; this one stays around 70 MB.
   TAGS: nucular_shiny
   LDFLAGS: -s -w -X pi/internal/launcher.Version={{.VER}}
-  EXE: '{{if eq OS "windows"}}.exe{{end}}'
   DIST: dist
 
 tasks:
@@ -18,18 +17,21 @@ tasks:
     cmds: [task: build]
 
   build:
-    desc: Build the launcher for this machine (pi-launcher / pi-launcher.exe)
+    desc: Build pi-launcher.exe
     sources: ['**/*.go', go.mod, go.sum]
-    generates: ['pi-launcher{{.EXE}}']
+    generates: [pi-launcher.exe]
+    env:
+      GOOS: windows
     cmds:
       # -H windowsgui hides the console window for the GUI (CLI mode re-attaches)
-      - go build -tags {{.TAGS}} -ldflags "{{.LDFLAGS}}{{if eq OS "windows"}} -H windowsgui{{end}}" -o pi-launcher{{.EXE}} ./cmd/pi-launcher
+      - go build -tags {{.TAGS}} -ldflags "{{.LDFLAGS}} -H windowsgui" -o pi-launcher.exe ./cmd/pi-launcher
 
   run:
     desc: Build and start the launcher (extra arguments after --, e.g. task run -- --list)
+    platforms: [windows]
     deps: [build]
     cmds:
-      - ./pi-launcher{{.EXE}} {{.CLI_ARGS}}
+      - ./pi-launcher.exe {{.CLI_ARGS}}
 
   test:
     desc: Run the tests (launcher and the patched nucular copy)
@@ -62,40 +64,21 @@ tasks:
       - task: vet
       - task: test
 
-  build:windows:
-    desc: Build dist/windows-amd64/pi-launcher.exe
-    cmds:
-      - task: cross
-        vars: {GOOS: windows, GOARCH: amd64, EXT: .exe, EXTRA: -H windowsgui}
-
-  build:linux:
-    desc: Build dist/linux-amd64/pi-launcher (static, no cgo)
-    cmds:
-      - task: cross
-        vars: {GOOS: linux, GOARCH: amd64}
-
-  cross:
-    internal: true
-    env:
-      GOOS: '{{.GOOS}}'
-      GOARCH: '{{.GOARCH}}'
-      CGO_ENABLED: '0'
-    cmds:
-      - go build -trimpath -tags {{.TAGS}} -ldflags "{{.LDFLAGS}} {{.EXTRA}}" -o {{.DIST}}/{{.GOOS}}-{{.GOARCH}}/pi-launcher{{.EXT}} ./cmd/pi-launcher
-
   release:
-    desc: Build both platforms and pack them into dist/ (zip for Windows, tar.gz for Linux)
-    deps: [build:windows, build:linux]
+    desc: Build dist/pi-launcher-<version>-windows-amd64.zip and SHA256SUMS.txt
+    env:
+      GOOS: windows
+      GOARCH: amd64
+      CGO_ENABLED: '0'
     vars:
-      W: '{{.DIST}}/pi-launcher-{{.VER}}-windows-amd64.zip'
-      L: '{{.DIST}}/pi-launcher-{{.VER}}-linux-amd64.tar.gz'
+      ZIP: '{{.DIST}}/pi-launcher-{{.VER}}-windows-amd64.zip'
     cmds:
-      - go run ./tools/pack {{.W}} {{.DIST}}/windows-amd64/pi-launcher.exe README.md
-      - go run ./tools/pack {{.L}} {{.DIST}}/linux-amd64/pi-launcher README.md
-      - cd {{.DIST}} && sha256sum $(basename {{.W}}) $(basename {{.L}}) > SHA256SUMS.txt
+      - go build -trimpath -tags {{.TAGS}} -ldflags "{{.LDFLAGS}} -H windowsgui" -o {{.DIST}}/windows-amd64/pi-launcher.exe ./cmd/pi-launcher
+      - go run ./tools/pack {{.ZIP}} {{.DIST}}/windows-amd64/pi-launcher.exe README.md LICENSE
+      - go run ./tools/pack -sums {{.DIST}}/SHA256SUMS.txt {{.ZIP}}
       - echo "release files are in {{.DIST}}/"
 
   clean:
     desc: Remove build output
     cmds:
-      - rm -rf {{.DIST}} pi-launcher pi-launcher.exe
+      - rm -rf {{.DIST}} pi-launcher.exe

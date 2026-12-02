@@ -1,6 +1,6 @@
 # PI Launcher (Project Independent Launcher)
 
-An offline-first Minecraft launcher written in Go with the [nucular](https://github.com/aarzilli/nucular) GUI library, with six accent themes (pink, red, gray, lime, yellow, blue), each on a white or black background.
+An offline-first Minecraft launcher for Windows, written in Go with the [nucular](https://github.com/aarzilli/nucular) GUI library, with six accent themes (pink, red, gray, lime, yellow, blue), each on a white or black background.
 
 ## Features
 
@@ -74,16 +74,16 @@ Game output is read as UTF-8: the launcher starts Java with `-Dstdout.encoding=U
 With [Task](https://taskfile.dev) (`task --list` shows everything):
 
 ```powershell
-task build      # pi-launcher.exe (Windows) or pi-launcher (Linux) for this machine
+task build      # pi-launcher.exe
 task run        # build and start; task run -- --list passes arguments
 task ci         # gofmt check, go vet and all tests
-task release    # dist/: Windows .zip, Linux .tar.gz and SHA256SUMS.txt
+task release    # dist/: the Windows .zip and SHA256SUMS.txt
 task clean
 ```
 
 Without Task, `.\build.ps1` builds the Windows exe. It runs `go build -tags nucular_shiny -ldflags "-H windowsgui -s -w" -o pi-launcher.exe ./cmd/pi-launcher`.
 
-The Linux build needs no C compiler (`CGO_ENABLED=0`, a static binary). It needs an X11 display (XWayland works) to show the window.
+PI Launcher currently builds for Windows only. The code for other systems (`*_other.go`, `*_unix.go`) is kept; building for them stops at `cmd/pi-launcher/unsupported.go`, and deleting that file brings them back.
 
 The version shown in the launcher comes from `git describe`: a `v1.2.3` tag gives `1.2.3`, otherwise the commit id. Builds without Task show `0.1.0-dev`.
 
@@ -140,7 +140,7 @@ The CurseForge API needs a free key. Get one at <https://console.curseforge.com>
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push to `main` and on pull requests. It runs `task ci` on Windows and Linux, then `task release` and keeps the archives as the run's `pi-launcher` artifact.
+`.github/workflows/ci.yml` runs on every push to `main` and on pull requests. It runs `task ci` and `task release` on Windows and keeps the archives as the run's `pi-launcher` artifact.
 
 Pushing a tag that starts with `v` also creates a GitHub release with those files:
 
