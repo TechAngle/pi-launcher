@@ -1,7 +1,7 @@
 package gui
 
 import (
-	"fmt"
+	"errors"
 	"os"
 	"strings"
 	"time"
@@ -46,9 +46,12 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 	cfg := &a.settings
 	changed := false
 
-	a.heading(w, "Appearance")
+	a.heading(w, T("set.appearance"))
+	if a.languageSettings(w) {
+		changed = true
+	}
 	w.Row(28).Static(130, 95, 95, 95, 95, 95, 95)
-	w.LabelColored("Accent", "LC", a.pal.Dim)
+	w.LabelColored(T("set.accent"), "LC", a.pal.Dim)
 	for _, acc := range config.Accents {
 		if w.OptionText(AccentLabel(acc), cfg.Accent == acc) && cfg.Accent != acc {
 			cfg.Accent = acc
@@ -57,21 +60,21 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 		}
 	}
 	w.Row(28).Static(130, 140, 140)
-	w.LabelColored("Background", "LC", a.pal.Dim)
-	if w.OptionText("White (light)", !cfg.Dark) && cfg.Dark {
+	w.LabelColored(T("set.background"), "LC", a.pal.Dim)
+	if w.OptionText(T("set.light"), !cfg.Dark) && cfg.Dark {
 		cfg.Dark = false
 		a.applyTheme()
 		changed = true
 	}
-	if w.OptionText("Black (dark)", cfg.Dark) && !cfg.Dark {
+	if w.OptionText(T("set.dark"), cfg.Dark) && !cfg.Dark {
 		cfg.Dark = true
 		a.applyTheme()
 		changed = true
 	}
 	w.Row(28).Static(130, 260, 100)
-	w.LabelColored("UI scale", "LC", a.pal.Dim)
+	w.LabelColored(T("set.scale"), "LC", a.pal.Dim)
 	w.PropertyFloat("x", 0.75, &s.scale, 3, 0.05, 0.01, 2)
-	if w.ButtonText("Apply") && s.scale != cfg.Scale {
+	if w.ButtonText(T("common.apply")) && s.scale != cfg.Scale {
 		cfg.Scale = s.scale
 		a.applyTheme()
 		changed = true
@@ -81,49 +84,49 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 		changed = true
 	}
 
-	a.heading(w, "Usernames")
+	a.heading(w, T("set.usernames"))
 	if a.usersEditor(w) {
 		changed = true
 	}
 
-	a.heading(w, "Game")
+	a.heading(w, T("set.game"))
 	w.Row(28).Static(130, 260, 20, 260)
-	w.LabelColored("Memory", "LC", a.pal.Dim)
-	if w.PropertyInt("Min MB:", 256, &cfg.MinMemoryMB, 65536, 256, 64) {
+	w.LabelColored(T("set.memory"), "LC", a.pal.Dim)
+	if w.PropertyInt(T("set.minMB"), 256, &cfg.MinMemoryMB, 65536, 256, 64) {
 		changed = true
 	}
 	w.Spacing(1)
-	if w.PropertyInt("Max MB:", 512, &cfg.MaxMemoryMB, 65536, 256, 64) {
+	if w.PropertyInt(T("set.maxMB"), 512, &cfg.MaxMemoryMB, 65536, 256, 64) {
 		changed = true
 	}
 	w.Row(28).Static(130, 0, 90)
-	w.LabelColored("JVM arguments", "LC", a.pal.Dim)
+	w.LabelColored(T("set.jvmArgs"), "LC", a.pal.Dim)
 	s.jvmArgs.Edit(w)
-	if w.ButtonText("Save") {
+	if w.ButtonText(T("common.save")) {
 		cfg.JVMArgs = fieldText(s.jvmArgs)
 		changed = true
 	}
 	w.Row(28).Static(130, 260)
-	w.LabelColored("Downloads", "LC", a.pal.Dim)
-	if w.PropertyInt("Parallel:", 1, &cfg.Downloads, 64, 1, 1) {
+	w.LabelColored(T("set.downloads"), "LC", a.pal.Dim)
+	if w.PropertyInt(T("set.parallel"), 1, &cfg.Downloads, 64, 1, 1) {
 		changed = true
 	}
 
 	a.heading(w, "CurseForge")
 	w.Row(28).Static(130, 0, 90)
-	w.LabelColored("API key", "LC", a.pal.Dim)
+	w.LabelColored(T("set.apiKey"), "LC", a.pal.Dim)
 	s.cfKey.Edit(w)
-	if w.ButtonText("Save") {
+	if w.ButtonText(T("common.save")) {
 		cfg.CurseForgeKey = fieldText(s.cfKey)
 		changed = true
 	}
 	w.Row(20).Static(130, 0)
 	w.Spacing(1)
-	w.LabelColored("Free key: console.curseforge.com → API keys. Modrinth needs no key.", "LC", a.pal.Dim)
+	w.LabelColored(T("set.cfHint"), "LC", a.pal.Dim)
 
-	a.heading(w, "Logs")
+	a.heading(w, T("tab.logs"))
 	w.Row(28).Static(130, 0)
-	w.LabelColored("Open logs with", "LC", a.pal.Dim)
+	w.LabelColored(T("set.openLogsWith"), "LC", a.pal.Dim)
 	sel := 0
 	var names []string
 	for i, e := range logs.EditorChoices {
@@ -138,9 +141,9 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 	}
 	if cfg.Editor == config.EditorCustom {
 		w.Row(28).Static(130, 0, 90)
-		w.LabelColored("Program", "LC", a.pal.Dim)
+		w.LabelColored(T("set.program"), "LC", a.pal.Dim)
 		s.customEd.Edit(w)
-		if w.ButtonText("Save") {
+		if w.ButtonText(T("common.save")) {
 			cfg.CustomEditor = fieldText(s.customEd)
 			changed = true
 		}
@@ -149,43 +152,43 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 	a.heading(w, "Discord Rich Presence")
 	w.Row(28).Static(130, 0)
 	w.Spacing(1)
-	if w.CheckboxText("Show PI Launcher on my Discord profile (in the launcher and while playing)", &cfg.DiscordEnabled) {
+	if w.CheckboxText(T("set.discordShow"), &cfg.DiscordEnabled) {
 		changed = true
 	}
 	w.Row(28).Static(130, 0, 120)
-	w.LabelColored("Config file", "LC", a.pal.Dim)
+	w.LabelColored(T("set.configFile"), "LC", a.pal.Dim)
 	w.LabelColored(config.DiscordINIPath(), "LC", a.pal.Dim)
-	if w.ButtonText("Edit file") {
+	if w.ButtonText(T("set.editFile")) {
 		config.Discord() // creates it with the defaults if missing
 		if err := logs.OpenInEditor(config.DiscordINIPath()); err != nil {
-			a.noticeLocked("Could not open the file: "+err.Error(), true)
+			a.noticeLocked(T("notice.openFileError", err.Error()), true)
 		}
 	}
 	w.Row(28).Static(130, 0)
 	w.Spacing(1)
-	w.LabelColored("Application ID and image are set in that file (client_id, large_image); changes apply while the launcher runs.", "LC", a.pal.Dim)
+	w.LabelColored(T("set.discordFileHint"), "LC", a.pal.Dim)
 	w.Row(28).Static(130, 120, 120, 0)
 	w.Spacing(1)
-	if w.ButtonText("Test") {
+	if w.ButtonText(T("set.test")) {
 		dc := config.Discord()
 		id, img := dc.ClientID, dc.LargeImage
-		s.discordMsg, s.discordErr = "Connecting to Discord…", false
+		s.discordMsg, s.discordErr = T("set.discordConnecting"), false
 		go func() {
 			discord.Default.Set(id, "settings-test", discord.Activity{
-				Details: "Testing PI Launcher", State: "Rich Presence works!", Start: time.Now(), LargeImage: img, LargeText: "PI Launcher",
+				Details: T("presence.testDetails"), State: T("presence.testState"), Start: time.Now(), LargeImage: img, LargeText: "PI Launcher",
 			})
 			err := discord.Default.LastError()
 			a.mu.Lock()
 			if err != nil {
 				s.discordMsg, s.discordErr = err.Error(), true
 			} else {
-				s.discordMsg, s.discordErr = "Check your Discord profile — press Clear when done", false
+				s.discordMsg, s.discordErr = T("set.discordCheck"), false
 			}
 			a.mu.Unlock()
 			a.wnd.Changed()
 		}()
 	}
-	if w.ButtonText("Clear") {
+	if w.ButtonText(T("set.clear")) {
 		s.discordMsg = ""
 		go discord.Default.Remove(config.Discord().ClientID, "settings-test")
 	}
@@ -203,24 +206,24 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 		changed = true
 	}
 
-	a.heading(w, "Folders")
+	a.heading(w, T("set.folders"))
 	w.Row(28).Static(130, 0, 120)
-	w.LabelColored("Data folder", "LC", a.pal.Dim)
+	w.LabelColored(T("set.dataFolder"), "LC", a.pal.Dim)
 	w.Label(config.Root(), "LC")
-	if w.ButtonText("Open") {
+	if w.ButtonText(T("common.open")) {
 		logs.OpenDefault(config.Root())
 	}
 	w.Row(28).Static(130, 0, 120)
-	w.LabelColored("Launcher log", "LC", a.pal.Dim)
+	w.LabelColored(T("set.launcherLog"), "LC", a.pal.Dim)
 	w.Label(applog.Path(), "LC")
-	if w.ButtonText("Open log") {
+	if w.ButtonText(T("set.openLog")) {
 		if err := logs.OpenInEditor(applog.Path()); err != nil {
-			a.noticeLocked("Could not open the log: "+err.Error(), true)
+			a.noticeLocked(T("notice.openLogError", err.Error()), true)
 		}
 	}
 	w.Row(28).Static(130, 0)
 	w.Spacing(1)
-	if w.CheckboxText("Detailed log (every download and installer line; for bug reports)", &cfg.DebugLog) {
+	if w.CheckboxText(T("set.debugLog"), &cfg.DebugLog) {
 		applog.SetDebug(cfg.DebugLog || strings.EqualFold(os.Getenv("PI_LOG_LEVEL"), "debug"))
 		changed = true
 	}
@@ -228,20 +231,20 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 
 	if changed {
 		if err := config.Save(*cfg); err != nil {
-			a.noticeLocked("Could not save settings: "+err.Error(), true)
+			a.noticeLocked(T("notice.saveSettingsError", err.Error()), true)
 		} else {
-			a.noticeLocked("Settings saved", false)
+			a.noticeLocked(T("notice.settingsSaved"), false)
 		}
 	}
 }
 
 func validName(n string) error {
 	if len(n) < 3 || len(n) > 16 {
-		return fmt.Errorf("player names must be 3–16 characters")
+		return errors.New(T("users.badLength"))
 	}
 	for _, r := range n {
 		if !(r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
-			return fmt.Errorf("player names may only contain letters, digits and _")
+			return errors.New(T("users.badChars"))
 		}
 	}
 	return nil

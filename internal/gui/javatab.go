@@ -2,7 +2,6 @@ package gui
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/aarzilli/nucular"
 
@@ -33,7 +32,7 @@ func (a *App) loadJavas(rescan bool) {
 		a.mu.Lock()
 		a.javaTab.installs, a.javaTab.scanning, a.javaTab.loaded = list, false, true
 		if rescan {
-			a.noticeLocked(fmt.Sprintf("Found %d Java installation(s)", len(list)), false)
+			a.noticeLocked(T("java.found", len(list)), false)
 		}
 		a.mu.Unlock()
 		a.wnd.Changed()
@@ -48,18 +47,18 @@ func (a *App) javaTabUI(w *nucular.Window) {
 	if !j.loaded {
 		a.loadJavas(false)
 	}
-	a.heading(w, "Java installations")
-	a.hint(w, 0, "PI Launcher scans JAVA_HOME, PATH, the Windows registry, vendor folders (Adoptium, Zulu, Microsoft, Liberica, Corretto…), Minecraft launcher runtimes and other launchers' Java folders. By default the right Java version is picked automatically for every Minecraft version.", a.pal.Dim)
+	a.heading(w, T("java.title"))
+	a.hint(w, 0, T("java.hint"), a.pal.Dim)
 	w.Row(32).Static(160, 0)
 	if j.scanning {
-		w.Label("Scanning…", "CC")
-	} else if w.ButtonText("Scan for Java") {
+		w.Label(T("java.scanning"), "CC")
+	} else if w.ButtonText(T("java.scan")) {
 		a.loadJavas(true)
 	}
 	w.Spacing(1)
 
 	w.Row(28).Dynamic(1)
-	if w.OptionText("Automatic (pick the Java each Minecraft version needs)", a.settings.DefaultJava == "") {
+	if w.OptionText(T("java.auto"), a.settings.DefaultJava == "") {
 		if a.settings.DefaultJava != "" {
 			a.settings.DefaultJava = ""
 			config.Save(a.settings)
@@ -67,10 +66,10 @@ func (a *App) javaTabUI(w *nucular.Window) {
 	}
 	w.Row(24).Static(30, 90, 90, 230, 0)
 	w.Spacing(1)
-	w.LabelColored("Version", "LC", a.pal.Dim)
-	w.LabelColored("Arch", "LC", a.pal.Dim)
-	w.LabelColored("Found via", "LC", a.pal.Dim)
-	w.LabelColored("Path", "LC", a.pal.Dim)
+	w.LabelColored(T("upd.version"), "LC", a.pal.Dim)
+	w.LabelColored(T("java.arch"), "LC", a.pal.Dim)
+	w.LabelColored(T("java.foundVia"), "LC", a.pal.Dim)
+	w.LabelColored(T("java.path"), "LC", a.pal.Dim)
 	for _, in := range j.installs {
 		w.Row(26).Static(30, 90, 90, 230, 0)
 		if w.OptionText("", a.settings.DefaultJava == in.Path) && a.settings.DefaultJava != in.Path {
@@ -84,27 +83,27 @@ func (a *App) javaTabUI(w *nucular.Window) {
 	}
 	if len(j.installs) == 0 && !j.scanning {
 		w.Row(24).Dynamic(1)
-		w.LabelColored("No Java found. Install e.g. Eclipse Temurin 21 (and 8 / 17 for older versions) and scan again.", "LC", a.pal.Warn)
+		w.LabelColored(T("java.none"), "LC", a.pal.Warn)
 	}
 
 	w.Row(14).Dynamic(1)
 	w.Spacing(1)
 	w.Row(28).Static(160, 0, 100)
-	w.Label("Add java executable:", "LC")
+	w.Label(T("java.add"), "LC")
 	j.custom.Edit(w)
-	if w.ButtonText("Add") {
+	if w.ButtonText(T("users.add")) {
 		path := fieldText(j.custom)
 		go func() {
 			in, err := java.Probe(context.Background(), path)
 			a.mu.Lock()
 			if err != nil {
-				a.noticeLocked("Not a working java: "+path, true)
+				a.noticeLocked(T("java.notWorking", path), true)
 			} else {
 				in.Source = "manual"
 				j.installs = append(j.installs, *in)
 				a.settings.DefaultJava = in.Path
 				config.Save(a.settings)
-				a.noticeLocked("Added Java "+in.Version, false)
+				a.noticeLocked(T("java.added", in.Version), false)
 			}
 			a.mu.Unlock()
 			a.wnd.Changed()

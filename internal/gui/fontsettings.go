@@ -24,7 +24,7 @@ func (a *App) fontSettings(w *nucular.Window) (changed bool) {
 		}()
 	}
 
-	a.heading(w, "Fonts")
+	a.heading(w, T("fonts.heading"))
 	apply := func() {
 		changed = true
 		a.applyTheme()
@@ -33,7 +33,7 @@ func (a *App) fontSettings(w *nucular.Window) (changed bool) {
 		w.Row(28).Static(130, 0)
 		w.LabelColored(label, "LC", a.pal.Dim)
 		if s.fontList == nil {
-			w.Label(fontLabel(cur, def)+"   (looking for installed fonts…)", "LC")
+			w.Label(fontLabel(cur, def)+"   "+T("fonts.scanning"), "LC")
 			return
 		}
 		names := make([]string, len(s.fontList))
@@ -53,29 +53,29 @@ func (a *App) fontSettings(w *nucular.Window) (changed bool) {
 			apply()
 		}
 	}
-	pick("Interface font", cfg.UIFont, builtinLato, func(id string) { cfg.UIFont = id })
-	pick("Log font", cfg.LogFont, builtinDejaVuMono, func(id string) { cfg.LogFont = id })
+	pick(T("fonts.ui"), cfg.UIFont, builtinLato, func(id string) { cfg.UIFont = id })
+	pick(T("fonts.log"), cfg.LogFont, builtinDejaVuMono, func(id string) { cfg.LogFont = id })
 
 	w.Row(28).Static(130, 260, 120)
-	w.LabelColored("Font size", "LC", a.pal.Dim)
+	w.LabelColored(T("fonts.size"), "LC", a.pal.Dim)
 	size := cfg.FontSize
-	w.PropertyInt("pt:", 8, &size, 32, 1, 1)
+	w.PropertyInt(T("fonts.pt"), 8, &size, 32, 1, 1)
 	if size != cfg.FontSize {
 		cfg.FontSize = size
 		apply()
 	}
-	if w.ButtonText("Reset fonts") {
+	if w.ButtonText(T("fonts.reset")) {
 		cfg.UIFont, cfg.LogFont, cfg.FontSize = "", "", 13
 		apply()
 	}
 
 	w.Row(28).Static(130, 0, 90)
-	w.LabelColored("Font file", "LC", a.pal.Dim)
+	w.LabelColored(T("fonts.file"), "LC", a.pal.Dim)
 	s.fontPath.Edit(w)
-	if w.ButtonText("Use") {
+	if w.ButtonText(T("users.use")) {
 		p := strings.Trim(fieldText(s.fontPath), `"`)
 		if _, err := os.Stat(p); err != nil {
-			a.noticeLocked("Font file not found: "+p, true)
+			a.noticeLocked(T("fonts.notFound", p), true)
 		} else if _, err := fontData(p); err != nil {
 			a.noticeLocked(err.Error(), true)
 		} else {
@@ -85,12 +85,12 @@ func (a *App) fontSettings(w *nucular.Window) (changed bool) {
 	}
 	w.Row(28).Static(130, 0)
 	w.Spacing(1)
-	if w.CheckboxText("Chinese / Japanese / Korean fallback (loads a Windows CJK font, ~20 MB more memory)", &cfg.CJKFallback) {
+	if w.CheckboxText(T("fonts.cjk"), &cfg.CJKFallback) {
 		apply()
 	}
 	w.Row(28).Static(130, 0)
-	w.LabelColored("Preview", "LC", a.pal.Dim)
+	w.LabelColored(T("fonts.preview"), "LC", a.pal.Dim)
 	w.Label(fontPreview, "LC")
-	a.hint(w, 130, "Characters the chosen font doesn't have are taken from DejaVu Sans and Segoe UI Symbol instead of showing \"?\". Only TrueType fonts (.ttf, .ttc) work.", a.pal.Dim)
+	a.hint(w, 130, T("fonts.hint"), a.pal.Dim)
 	return changed
 }

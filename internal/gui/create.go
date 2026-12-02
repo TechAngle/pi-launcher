@@ -45,10 +45,10 @@ func (c *createState) setManifest(m *mojang.Manifest) {
 
 func (a *App) createTab(w *nucular.Window) {
 	c := &a.create
-	a.heading(w, "Create a new instance")
+	a.heading(w, T("create.title"))
 
 	w.Row(28).Static(130, 0)
-	w.LabelColored("Name", "LC", a.pal.Dim)
+	w.LabelColored(T("create.name"), "LC", a.pal.Dim)
 	before := string(c.name.Buffer)
 	c.name.Edit(w)
 	if string(c.name.Buffer) != before {
@@ -60,17 +60,17 @@ func (a *App) createTab(w *nucular.Window) {
 	}
 
 	w.Row(28).Static(130, 280, 280)
-	w.LabelColored("Format", "LC", a.pal.Dim)
-	if w.OptionText("Instance (game files only)", c.format == instance.FormatInstance) {
+	w.LabelColored(T("inst.kv.format"), "LC", a.pal.Dim)
+	if w.OptionText(T("create.formatInstance"), c.format == instance.FormatInstance) {
 		c.format = instance.FormatInstance
 	}
-	if w.OptionText("Full (standalone version copy)", c.format == instance.FormatFull) {
+	if w.OptionText(T("create.formatFull"), c.format == instance.FormatFull) {
 		c.format = instance.FormatFull
 	}
-	a.hint(w, 130, "Instance shares versions/libraries/assets with other instances; Full keeps a complete separate copy inside the instance folder. The format cannot be changed later.", a.pal.Dim)
+	a.hint(w, 130, T("create.formatHint"), a.pal.Dim)
 
 	w.Row(28).Static(130, 0)
-	w.LabelColored("Loader", "LC", a.pal.Dim)
+	w.LabelColored(T("inst.kv.loader"), "LC", a.pal.Dim)
 	w.Row(28).Static(130, 100, 100, 100, 100, 110)
 	w.Spacing(1)
 	for _, l := range loaders.All {
@@ -95,7 +95,7 @@ func (a *App) createTab(w *nucular.Window) {
 					if err != nil {
 						c.loaderErr = err.Error()
 					} else if len(vs) == 0 {
-						c.loaderErr = loaders.DisplayName(ld) + " is not available for " + mc
+						c.loaderErr = T("create.loaderUnavailable", loaders.DisplayName(ld), mc)
 					}
 				}
 				a.mu.Unlock()
@@ -103,10 +103,10 @@ func (a *App) createTab(w *nucular.Window) {
 			}()
 		}
 		w.Row(28).Static(130, 0)
-		w.LabelColored("Loader version", "LC", a.pal.Dim)
+		w.LabelColored(T("create.loaderVersion"), "LC", a.pal.Dim)
 		switch {
 		case c.loading:
-			w.Label("Loading…", "LC")
+			w.Label(T("common.loading"), "LC")
 		case c.loaderErr != "":
 			w.LabelColored(c.loaderErr, "LC", a.pal.Err)
 		default:
@@ -115,10 +115,10 @@ func (a *App) createTab(w *nucular.Window) {
 	}
 
 	w.Row(28).Static(130, 220, 120, 160)
-	w.LabelColored("Minecraft", "LC", a.pal.Dim)
+	w.LabelColored(T("inst.kv.minecraft"), "LC", a.pal.Dim)
 	c.filter.Edit(w)
-	w.CheckboxText("Snapshots", &c.snapshots)
-	w.CheckboxText("Old alpha/beta", &c.oldAlpha)
+	w.CheckboxText(T("create.snapshots"), &c.snapshots)
+	w.CheckboxText(T("create.oldAlpha"), &c.oldAlpha)
 
 	listH := w.LayoutAvailableHeight() - a.sc(60)
 	if listH < a.sc(120) {
@@ -129,7 +129,7 @@ func (a *App) createTab(w *nucular.Window) {
 	if lw := w.GroupBegin("mc-versions", nucular.WindowBorder); lw != nil {
 		if c.manifest == nil {
 			lw.Row(24).Dynamic(1)
-			lw.Label("Loading version list…", "LC")
+			lw.Label(T("create.loadingVersions"), "LC")
 		} else {
 			flt := strings.ToLower(fieldText(c.filter))
 			for _, v := range c.manifest.Versions {
@@ -151,7 +151,7 @@ func (a *App) createTab(w *nucular.Window) {
 				if lw.SelectableLabel(v.ID, "LC", &sel) {
 					c.mc = v.ID
 				}
-				lw.LabelColored(v.Type+"  "+v.ReleaseTime.Format("2006-01-02"), "LC", a.pal.Dim)
+				lw.LabelColored(versionType(v.Type)+"  "+v.ReleaseTime.Format("2006-01-02"), "LC", a.pal.Dim)
 			}
 		}
 		lw.GroupEnd()
@@ -159,15 +159,23 @@ func (a *App) createTab(w *nucular.Window) {
 
 	w.Row(36).Static(130, 260)
 	w.Spacing(1)
-	if w.ButtonText("Create & install") {
+	if w.ButtonText(T("create.submit")) {
 		a.createInstance()
 	}
+}
+
+// versionType translates Mojang's version types (release, snapshot, old_beta, old_alpha).
+func versionType(t string) string {
+	if k := "create.type." + t; HasT(k) {
+		return T(k)
+	}
+	return t
 }
 
 func (a *App) defaultName() string {
 	c := &a.create
 	if c.mc == "" {
-		return "New instance"
+		return T("create.defaultName")
 	}
 	if c.loader == loaders.Vanilla {
 		return c.mc
@@ -180,7 +188,7 @@ func (a *App) createInstance() {
 	lv := ""
 	if c.loader != loaders.Vanilla {
 		if len(c.loaderVers) == 0 {
-			a.noticeLocked("Pick a loader version first", true)
+			a.noticeLocked(T("create.pickLoader"), true)
 			return
 		}
 		lv = c.loaderVers[c.loaderSel]
@@ -194,7 +202,7 @@ func (a *App) createInstance() {
 	a.selInst = in.Dir()
 	a.tab = tabInstances
 	c.nameEdited = false
-	a.startTask("Installing "+in.Name, func(ctx context.Context, rep func(string, int, int)) error {
+	a.startTask(T("task.installing", in.Name), func(ctx context.Context, rep func(string, int, int)) error {
 		return launcher.Install(ctx, in, rep, nil)
 	}, nil)
 }

@@ -69,6 +69,14 @@ Every font is a fallback chain: chosen font → DejaVu → Segoe UI Symbol → (
 
 Game output is read as UTF-8: the launcher starts Java with `-Dstdout.encoding=UTF-8` (and related flags). Lines that still arrive in the Windows ANSI code page, which older Java versions use, are converted. Cyrillic chat and log messages no longer turn into `?`.
 
+## Languages
+
+The interface is available in English, Ukrainian, Spanish and French. By default the launcher follows the Windows display language (falling back to English). To pick one yourself, use **Settings → Appearance → Language**; the choice is saved as `language` in `settings.json` and applies right away.
+
+The texts live in [internal/i18n/locales](internal/i18n/locales), one YAML file per language (`en.yaml`, `uk.yaml`, `es.yaml`, `fr.yaml`), and are embedded in the exe. Keys are nested and the code looks them up joined with dots, for example `tab.settings`. Values are Go format strings: keep every `%s` / `%d`, and use `%[2]s`, `%[1]s` if a translation needs the arguments in another order. A key missing from a translation falls back to English.
+
+To add a language, copy `en.yaml` to `<code>.yaml` (an ISO 639-1 code such as `de`), translate the values and set `language.name` to the language's own name. `go test ./internal/i18n/` checks that every file has the same keys and format verbs as English and that every key used in the code exists.
+
 ## Building
 
 With [Task](https://taskfile.dev) (`task --list` shows everything):

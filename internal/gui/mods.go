@@ -17,7 +17,11 @@ import (
 )
 
 var modKinds = []platform.Kind{platform.KindMod, platform.KindResourcePack, platform.KindShader}
-var modKindNames = []string{"Mods", "Resource packs", "Shader packs"}
+
+// modKindLabels are the names of modKinds in the current language.
+func modKindLabels() []string {
+	return []string{T("mods.kind.mods"), T("mods.kind.resourcepacks"), T("mods.kind.shaders")}
+}
 
 type localFile struct {
 	name    string // file name on disk
@@ -90,7 +94,7 @@ func (a *App) rescanMods(in *instance.Instance) {
 		if mf := in.FileFor(lf.rel); mf != nil {
 			lf.title, lf.source = mf.Title, mf.Source
 			if mf.FromPack {
-				lf.source = "pack"
+				lf.source = T("mods.sourcePack")
 			}
 		}
 		m.files = append(m.files, lf)
@@ -103,14 +107,14 @@ func (a *App) modsTab(w *nucular.Window) {
 	m := &a.mods
 	in := a.modsInstance()
 	if in == nil {
-		a.heading(w, "Mods")
+		a.heading(w, T("tab.mods"))
 		w.Row(24).Dynamic(1)
-		w.Label("Create an instance first.", "LC")
+		w.Label(T("mods.noInstance"), "LC")
 		return
 	}
 	// instance + kind selectors
 	w.Row(30).Static(80, 320, 20, 200, 0)
-	w.Label("Instance:", "LC")
+	w.Label(T("mods.instance"), "LC")
 	var names []string
 	cur := 0
 	for i, x := range a.instances {
@@ -124,11 +128,11 @@ func (a *App) modsTab(w *nucular.Window) {
 		in = a.instances[n]
 	}
 	w.Spacing(1)
-	if k := comboList(w, a, modKindNames, m.kind); k != m.kind {
+	if k := comboList(w, a, modKindLabels(), m.kind); k != m.kind {
 		m.kind, m.scanned, m.results = k, "", nil
 	}
 	if in.Loader == "vanilla" && modKinds[m.kind] == platform.KindMod {
-		w.LabelColored("  Vanilla instance — mods need a loader (Fabric, Forge…)", "LC", a.pal.Warn)
+		w.LabelColored("  "+T("mods.vanilla"), "LC", a.pal.Warn)
 	} else {
 		w.Spacing(1)
 	}
@@ -151,19 +155,19 @@ func (a *App) modsTab(w *nucular.Window) {
 func (a *App) installedList(w *nucular.Window, in *instance.Instance) {
 	m := &a.mods
 	w.Row(28).Static(110, 90, 130, 0)
-	w.LabelColored(fmt.Sprintf("Installed (%d)", len(m.files)), "LC", a.pal.Accent)
-	if w.ButtonText("Refresh") {
+	w.LabelColored(T("mods.installed", len(m.files)), "LC", a.pal.Accent)
+	if w.ButtonText(T("common.refresh")) {
 		a.rescanMods(in)
 	}
-	if w.ButtonText("Open folder") {
+	if w.ButtonText(T("inst.openFolder")) {
 		dir := filepath.Join(in.GameDir(), platform.DirFor(modKinds[m.kind]))
 		os.MkdirAll(dir, 0o755)
 		logs.OpenDefault(dir)
 	}
-	if w.ButtonText("Check updates") && !a.busy("Checking mods") {
+	if w.ButtonText(T("mods.checkUpdates")) && !a.busy(T("task.checkingMods")) {
 		key := a.settings.CurseForgeKey
-		a.startTask("Checking mods", func(ctx context.Context, rep func(string, int, int)) error {
-			rep("Checking "+in.Name, 0, 1)
+		a.startTask(T("task.checkingMods"), func(ctx context.Context, rep func(string, int, int)) error {
+			rep(T("task.checking", in.Name), 0, 1)
 			ups, err := platform.CheckModUpdates(ctx, in, key)
 			a.mu.Lock()
 			m.updates = ups
@@ -177,13 +181,13 @@ func (a *App) installedList(w *nucular.Window, in *instance.Instance) {
 	}
 	if len(m.updates) > 0 {
 		w.Row(28).Static(0, 140)
-		w.LabelColored(fmt.Sprintf("%d update(s) available", len(m.updates)), "LC", a.pal.Warn)
-		if w.ButtonText("Update all") {
+		w.LabelColored(T("mods.updates", len(m.updates)), "LC", a.pal.Warn)
+		if w.ButtonText(T("mods.updateAll")) {
 			ups := m.updates
 			m.updates = nil
-			a.startTask("Updating mods", func(ctx context.Context, rep func(string, int, int)) error {
+			a.startTask(T("task.updatingMods"), func(ctx context.Context, rep func(string, int, int)) error {
 				for i, u := range ups {
-					rep("Updating "+u.File.Title, i, len(ups))
+					rep(T("task.updating", u.File.Title), i, len(ups))
 					kind := platform.KindMod
 					if strings.HasPrefix(u.File.Path, "resourcepacks/") {
 						kind = platform.KindResourcePack
@@ -217,9 +221,9 @@ func (a *App) installedList(w *nucular.Window, in *instance.Instance) {
 		w.LabelColored(f.source, "RC", a.pal.Dim)
 		if w.ButtonText("✕") {
 			ff := *f
-			a.askConfirm("Delete file", "Delete "+ff.name+"?", func() {
+			a.askConfirm(T("mods.deleteTitle"), T("mods.deleteConfirm", ff.name), func() {
 				if err := os.Remove(filepath.Join(in.GameDir(), filepath.FromSlash(ff.rel))); err != nil {
-					a.noticeLocked("Could not delete "+ff.name+": "+err.Error(), true)
+					a.noticeLocked(T("mods.deleteError", ff.name, err.Error()), true)
 				} else {
 					slog.Info("file deleted", "instance", in.Name, "file", ff.rel)
 				}
@@ -249,7 +253,7 @@ func (a *App) toggleMod(in *instance.Instance, f *localFile, enable bool) {
 func (a *App) modSearch(w *nucular.Window, in *instance.Instance) {
 	m := &a.mods
 	w.Row(28).Static(200, 0)
-	w.LabelColored("Add from", "LC", a.pal.Accent)
+	w.LabelColored(T("mods.addFrom"), "LC", a.pal.Accent)
 	w.Spacing(1)
 	w.Row(28).Static(110, 110, 0, 80)
 	if w.OptionText("Modrinth", m.source == 0) && m.source != 0 {
@@ -259,14 +263,14 @@ func (a *App) modSearch(w *nucular.Window, in *instance.Instance) {
 		m.source, m.results = 1, nil
 	}
 	ev := m.query.Edit(w)
-	if (w.ButtonText("Search") || ev&nucular.EditCommitted != 0) && !m.loading {
+	if (w.ButtonText(T("common.search")) || ev&nucular.EditCommitted != 0) && !m.loading {
 		a.searchMods(in)
 	}
 	w.Row(20).Dynamic(1)
-	w.LabelColored(fmt.Sprintf("Filtered for Minecraft %s · %s", in.MCVersion, in.LoaderLabel()), "LC", a.pal.Dim)
+	w.LabelColored(T("mods.filtered", in.MCVersion, in.LoaderLabel()), "LC", a.pal.Dim)
 	if m.loading {
 		w.Row(24).Dynamic(1)
-		w.Label("Searching…", "LC")
+		w.Label(T("common.searching"), "LC")
 	}
 	if m.err != "" {
 		w.Row(60).Dynamic(1)
@@ -282,12 +286,12 @@ func (a *App) modSearch(w *nucular.Window, in *instance.Instance) {
 		w.Row(24).Static(0, 90)
 		w.LabelColored(p.Title, "LC", a.pal.Text)
 		if installed {
-			w.LabelColored("installed", "CC", a.pal.OK)
-		} else if w.ButtonText("Install") {
+			w.LabelColored(T("mods.installedMark"), "CC", a.pal.OK)
+		} else if w.ButtonText(T("mods.install")) {
 			a.installMod(in, p)
 		}
 		w.Row(34).Dynamic(1)
-		w.LabelWrapColored(fmt.Sprintf("%s · %s downloads", p.Description, humanCount(p.Downloads)), a.pal.Dim)
+		w.LabelWrapColored(T("mods.descLine", p.Description, humanCount(p.Downloads)), a.pal.Dim)
 	}
 }
 
@@ -319,7 +323,7 @@ func (a *App) searchMods(in *instance.Instance) {
 func (a *App) installMod(in *instance.Instance, p platform.Project) {
 	m := &a.mods
 	key, kind := a.settings.CurseForgeKey, modKinds[m.kind]
-	a.startTask("Installing "+p.Title, func(ctx context.Context, rep func(string, int, int)) error {
+	a.startTask(T("task.installing", p.Title), func(ctx context.Context, rep func(string, int, int)) error {
 		log := func(s string) { rep(s, 0, 1) }
 		if p.Source == instance.SourceCurseForge {
 			return platform.CurseForge{Key: key}.InstallModWithDeps(ctx, in, p.ID, p.Title, kind, log)
