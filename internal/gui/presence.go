@@ -36,21 +36,22 @@ func (a *App) presenceLoop() {
 				wasOn, last, lastID = false, discord.Activity{}, ""
 			}
 		} else {
+			dc := config.Discord()
 			a.mu.Lock()
 			act := discord.Activity{
 				Details:    "In the launcher",
 				State:      tabPresence[a.tab],
 				Start:      opened,
-				LargeImage: cfg.DiscordImage,
+				LargeImage: dc.LargeImage,
 				LargeText:  launcher.Name + " " + launcher.Version,
 			}
 			a.mu.Unlock()
-			if !wasOn || act != last || cfg.DiscordClientID != lastID {
-				discord.Default.SetIdle(cfg.DiscordClientID, &act)
-				wasOn, last, lastID = true, act, cfg.DiscordClientID
+			if !wasOn || act != last || dc.ClientID != lastID {
+				discord.Default.SetIdle(dc.ClientID, &act)
+				wasOn, last, lastID = true, act, dc.ClientID
 			} else if time.Since(lastRetry) > 15*time.Second {
 				// Discord may have been started (or restarted) after the launcher
-				discord.Default.Retry(cfg.DiscordClientID)
+				discord.Default.Retry(dc.ClientID)
 				lastRetry = time.Now()
 			}
 		}

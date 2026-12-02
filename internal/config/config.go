@@ -71,11 +71,9 @@ type Settings struct {
 
 	CurseForgeKey string `json:"curseforgeApiKey"`
 
-	// Discord Rich Presence: needs the Application ID of an app created at
-	// discord.com/developers/applications (its name is what Discord shows).
-	DiscordEnabled  bool   `json:"discordEnabled"`
-	DiscordClientID string `json:"discordClientId"`
-	DiscordImage    string `json:"discordImage"` // asset key or https URL (optional)
+	// Discord Rich Presence on/off. The Application ID and image live in
+	// discord_config.ini (see Discord).
+	DiscordEnabled bool `json:"discordEnabled"`
 
 	Editor       string `json:"editor"`
 	CustomEditor string `json:"customEditor"`
@@ -96,8 +94,7 @@ func defaults() Settings {
 		Editor:      EditorSystem,
 		Downloads:   12,
 
-		DiscordEnabled:  true,
-		DiscordClientID: DefaultDiscordClientID,
+		DiscordEnabled: true,
 	}
 }
 
@@ -147,18 +144,25 @@ func settingsPath() string { return filepath.Join(Root(), "settings.json") }
 // Load reads settings from disk (or defaults).
 func Load() Settings {
 	s := defaults()
+	migrated := false
 	if data, err := os.ReadFile(settingsPath()); err == nil {
 		_ = json.Unmarshal(data, &s)
+		// older versions kept these in settings.json
+		var old struct {
+			ID  string `json:"discordClientId"`
+			Img string `json:"discordImage"`
+		}
+		if json.Unmarshal(data, &old) == nil {
+			migrateDiscord(old.ID, old.Img)
+			migrated = old.ID != "" || old.Img != ""
+		}
 	}
 	// v0.1.0 created a placeholder "Player" account; replace it with a real default name
 	_, statErr := os.Stat(settingsPath())
-	persist := statErr != nil // first run: save so the random default name stays the same
+	persist := statErr != nil || migrated // first run: save so the random default name stays the same
 	if len(s.Accounts) == 0 || (len(s.Accounts) == 1 && s.Accounts[0] == "Player") {
 		s.Accounts = []string{NewDefaultUsername()}
 		persist = true
-	}
-	if s.DiscordClientID == "" {
-		s.DiscordClientID = DefaultDiscordClientID
 	}
 	if s.Active < 0 || s.Active >= len(s.Accounts) {
 		s.Active = 0

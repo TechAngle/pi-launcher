@@ -464,18 +464,19 @@ func presenceStart(in *instance.Instance, s *Session) {
 	if l := in.LoaderLabel(); l != "Vanilla" {
 		state += " · " + l
 	}
+	dc := config.Discord()
 	act := discord.Activity{
 		Details:    "Playing " + in.Name,
 		State:      state,
 		Start:      s.Started,
-		LargeImage: cfg.DiscordImage,
+		LargeImage: dc.LargeImage,
 		LargeText:  Name + " " + Version,
 	}
-	go discord.Default.Set(cfg.DiscordClientID, presenceKey(s), act)
+	go discord.Default.Set(dc.ClientID, presenceKey(s), act)
 }
 
 func presenceStop(s *Session) {
 	// always drop the entry (presence may have been disabled meanwhile); with
 	// nothing left to show the manager just disconnects
-	go discord.Default.Remove(config.Get().DiscordClientID, presenceKey(s))
+	go discord.Default.Remove(config.Discord().ClientID, presenceKey(s))
 }

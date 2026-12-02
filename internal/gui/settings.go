@@ -16,8 +16,6 @@ type settingsState struct {
 	jvmArgs    *nucular.TextEditor
 	cfKey      *nucular.TextEditor
 	customEd   *nucular.TextEditor
-	discordID  *nucular.TextEditor
-	discordImg *nucular.TextEditor
 	discordMsg string
 	discordErr bool
 	fontPath   *nucular.TextEditor
@@ -33,8 +31,6 @@ func (s *settingsState) load(cfg config.Settings) {
 	s.cfKey = newField(cfg.CurseForgeKey)
 	s.cfKey.PasswordChar = '•'
 	s.customEd = newField(cfg.CustomEditor)
-	s.discordID = newField(cfg.DiscordClientID)
-	s.discordImg = newField(cfg.DiscordImage)
 	s.fontPath = newField("")
 	s.scale = cfg.Scale
 	s.accSel = cfg.Active
@@ -151,28 +147,23 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 	if w.CheckboxText("Show PI Launcher on my Discord profile (in the launcher and while playing)", &cfg.DiscordEnabled) {
 		changed = true
 	}
-	w.Row(28).Static(130, 0, 90)
-	w.LabelColored("Application ID", "LC", a.pal.Dim)
-	s.discordID.Edit(w)
-	if w.ButtonText("Save") {
-		cfg.DiscordClientID = fieldText(s.discordID)
-		changed = true
+	w.Row(28).Static(130, 0, 120)
+	w.LabelColored("Config file", "LC", a.pal.Dim)
+	w.LabelColored(config.DiscordINIPath(), "LC", a.pal.Dim)
+	if w.ButtonText("Edit file") {
+		config.Discord() // creates it with the defaults if missing
+		if err := logs.OpenInEditor(config.DiscordINIPath()); err != nil {
+			a.noticeLocked("Could not open the file: "+err.Error(), true)
+		}
 	}
-	w.Row(28).Static(130, 0, 90)
-	w.LabelColored("Image (optional)", "LC", a.pal.Dim)
-	s.discordImg.Edit(w)
-	if w.ButtonText("Save") {
-		cfg.DiscordImage = fieldText(s.discordImg)
-		changed = true
-	}
-	w.Row(40).Static(130, 0)
+	w.Row(28).Static(130, 0)
 	w.Spacing(1)
-	w.LabelWrapColored("Create an application named \"PI Launcher\" at discord.com/developers/applications and paste its Application ID. The image can be an asset key from that app (Rich Presence → Art Assets) or an https link.", a.pal.Dim)
+	w.LabelColored("Application ID and image are set in that file (client_id, large_image); changes apply while the launcher runs.", "LC", a.pal.Dim)
 	w.Row(28).Static(130, 120, 120, 0)
 	w.Spacing(1)
 	if w.ButtonText("Test") {
-		id := fieldText(s.discordID)
-		img := fieldText(s.discordImg)
+		dc := config.Discord()
+		id, img := dc.ClientID, dc.LargeImage
 		s.discordMsg, s.discordErr = "Connecting to Discord…", false
 		go func() {
 			discord.Default.Set(id, "settings-test", discord.Activity{
@@ -190,9 +181,8 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 		}()
 	}
 	if w.ButtonText("Clear") {
-		id := fieldText(s.discordID)
 		s.discordMsg = ""
-		go discord.Default.Remove(id, "settings-test")
+		go discord.Default.Remove(config.Discord().ClientID, "settings-test")
 	}
 	if s.discordMsg != "" {
 		col := a.pal.OK
