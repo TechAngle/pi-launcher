@@ -71,11 +71,21 @@ Game output is read as UTF-8: the launcher starts Java with `-Dstdout.encoding=U
 
 ## Building
 
+With [Task](https://taskfile.dev) (`task --list` shows everything):
+
 ```powershell
-.\build.ps1
+task build      # pi-launcher.exe (Windows) or pi-launcher (Linux) for this machine
+task run        # build and start; task run -- --list passes arguments
+task ci         # gofmt check, go vet and all tests
+task release    # dist/: Windows .zip, Linux .tar.gz and SHA256SUMS.txt
+task clean
 ```
 
-This runs `go build -tags nucular_shiny -ldflags "-H windowsgui -s -w" -o pi-launcher.exe ./cmd/pi-launcher`.
+Without Task, `.\build.ps1` builds the Windows exe. It runs `go build -tags nucular_shiny -ldflags "-H windowsgui -s -w" -o pi-launcher.exe ./cmd/pi-launcher`.
+
+The Linux build needs no C compiler (`CGO_ENABLED=0`, a static binary). It needs an X11 display (XWayland works) to show the window.
+
+The version shown in the launcher comes from `git describe`: a `v1.2.3` tag gives `1.2.3`, otherwise the commit id. Builds without Task show `0.1.0-dev`.
 
 - `-tags nucular_shiny` selects nucular's software renderer. The default Gio backend keeps every glyph as a separate GPU texture for each text colour and used about 200 MB. The software renderer uses about 70–90 MB. Building without the tag still works; it just uses more memory.
 - nucular comes from `third_party/nucular`, a copy with a crash fix (see `PI_LAUNCHER_PATCHES.md` there).
@@ -128,7 +138,20 @@ The launcher writes what it does to `<data>PILauncher.log`, using Go's `log/slog
 
 The CurseForge API needs a free key. Get one at <https://console.curseforge.com> and paste it in **Settings → CurseForge**. Modrinth works without a key.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and on pull requests. It runs `task ci` on Windows and Linux, then `task release` and keeps the archives as the run's `pi-launcher` artifact.
+
+Pushing a tag that starts with `v` also creates a GitHub release with those files:
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
 ## Tests
+
+`task test` runs all offline tests.
 
 ```powershell
 go test ./internal/richdoc/ ./internal/discord/
