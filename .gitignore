@@ -5,3 +5,4 @@ portable.txt
 *.exe~
 dist/
 /pi-launcher
+.task/
