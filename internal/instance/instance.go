@@ -60,6 +60,9 @@ type Instance struct {
 	PackVersion   string `json:"packVersionName,omitempty"`
 	CheckUpdates  bool   `json:"checkUpdates"`
 
+	// Group is the ID of a config.Group ("" = ungrouped).
+	Group string `json:"group,omitempty"`
+
 	JavaPath    string `json:"javaPath,omitempty"`
 	MaxMemoryMB int    `json:"maxMemoryMB,omitempty"`
 	JVMArgs     string `json:"jvmArgs,omitempty"`
