@@ -11,7 +11,7 @@ import (
 
 // openIPC opens the first available Discord named pipe (\\.\pipe\discord-ipc-0..9).
 func openIPC() (io.ReadWriteCloser, error) {
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		f, err := os.OpenFile(fmt.Sprintf(`\\.\pipe\discord-ipc-%d`, i), os.O_RDWR, 0)
 		if err == nil {
 			return f, nil

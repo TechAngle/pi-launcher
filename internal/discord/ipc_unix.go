@@ -26,7 +26,7 @@ func openIPC() (io.ReadWriteCloser, error) {
 		all = append(all, d, filepath.Join(d, "app", "com.discordapp.Discord"), filepath.Join(d, "snap.discord"))
 	}
 	for _, d := range all {
-		for i := 0; i < 10; i++ {
+		for i := range 10 {
 			c, err := net.DialTimeout("unix", filepath.Join(d, fmt.Sprintf("discord-ipc-%d", i)), time.Second)
 			if err == nil {
 				return c, nil
