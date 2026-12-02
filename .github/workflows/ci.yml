@@ -1,5 +1,5 @@
-# Tests every push and pull request on Windows and Linux, builds both
-# platforms, and publishes a GitHub release when a v* tag is pushed
+# Tests every push and pull request on Windows, builds the Windows zip,
+# and publishes a GitHub release when a v* tag is pushed
 # (git tag v1.2.3 && git push origin v1.2.3).
 name: CI
 
@@ -15,12 +15,8 @@ permissions:
 
 jobs:
   test:
-    name: Test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    name: Test
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -35,7 +31,7 @@ jobs:
   build:
     name: Build
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,7 +49,6 @@ jobs:
           name: pi-launcher
           path: |
             dist/*.zip
-            dist/*.tar.gz
             dist/SHA256SUMS.txt
           if-no-files-found: error
 
