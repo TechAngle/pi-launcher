@@ -12,7 +12,7 @@ import (
 )
 
 type settingsState struct {
-	portable    bool // portable.txt exists (applies on the next start)
+	portable   bool // portable.txt exists (applies on the next start)
 	newAccount *nucular.TextEditor
 	jvmArgs    *nucular.TextEditor
 	cfKey      *nucular.TextEditor

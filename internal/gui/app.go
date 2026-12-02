@@ -490,7 +490,7 @@ func (a *App) askConfirmWide(title, text, yes string, width int, action func()) 
 	// window's row spacing, plus title bar and padding
 	st := a.wnd.Style()
 	sc := a.settings.Scale
-	sp := float64(st.NormalWindow.Spacing.Y)/sc
+	sp := float64(st.NormalWindow.Spacing.Y) / sc
 	lineH := (float64(nucular.FontHeight(face)+a.sc(4)))/sc + sp
 	h := int(float64(len(lines))*lineH + (8 + sp) + (32 + sp) + 2*float64(st.NormalWindow.Padding.Y)/sc + float64(nucular.FontHeight(face))/sc + 30)
 	a.confirm = confirmState{text: text, lines: lines, yes: yes, action: action}
