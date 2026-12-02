@@ -31,29 +31,21 @@ func (a *App) instancesTab(w *nucular.Window) {
 	h := w.LayoutAvailableHeight() - a.sc(8)
 	w.RowScaled(h).Static(300, 0)
 	if lw := w.GroupBegin("inst-list", nucular.WindowBorder); lw != nil {
-		for _, in := range a.instances {
-			lw.Row(26).Dynamic(1)
-			sel := in.Dir() == a.selInst
-			mark := "  "
-			if s := a.sessions[in.Dir()]; s != nil && s.Running() {
-				mark = "● "
-			} else if a.packUpdates[in.Dir()] != nil {
-				mark = "↑ "
-			}
-			if lw.SelectableLabel(mark+in.Name, "LC", &sel) {
-				a.selInst = in.Dir()
-			}
-			lw.Row(18).Dynamic(1)
-			lw.LabelColored(fmt.Sprintf("     %s · %s · %s", in.MCVersion, in.LoaderLabel(), in.Format), "LC", a.pal.Dim)
-		}
-		lw.Row(30).Dynamic(1)
+		a.instanceList(lw)
+		lw.Row(30).Dynamic(2)
 		if lw.ButtonText("Refresh") {
 			a.reloadInstances()
+			a.groups.load()
+		}
+		if lw.ButtonText("Groups…") {
+			a.groups.editing = true
 		}
 		lw.GroupEnd()
 	}
 	if dw := w.GroupBegin("inst-details", 0); dw != nil {
-		if in := a.selected(); in != nil {
+		if a.groups.editing {
+			a.groupEditor(dw)
+		} else if in := a.selected(); in != nil {
 			a.instanceDetails(dw, in)
 		}
 		dw.GroupEnd()
@@ -163,6 +155,7 @@ func (a *App) instanceDetails(w *nucular.Window, in *instance.Instance) {
 	w.Row(12).Dynamic(1)
 	w.Spacing(1)
 	a.heading(w, "Instance settings")
+	a.groupPicker(w, in)
 	w.Row(28).Static(130, 0)
 	w.LabelColored("Java", "LC", a.pal.Dim)
 	javas := a.javaTab.installs

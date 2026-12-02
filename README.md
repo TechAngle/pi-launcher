@@ -5,6 +5,7 @@ An offline-first Minecraft launcher written in Go with the [nucular](https://git
 ## Features
 
 - **Offline usernames.** The first run creates `PIL_player<4 digits>`. Add, remove and switch names from the **Username** list in the header (**⚙ Manage users…**) or in Settings. UUIDs are generated the same way vanilla servers do it for offline players.
+- **Instance groups.** Sort instances into named, coloured groups that show as foldable sections in the instance list. Use **Groups…** under the list (or **Edit groups…** in an instance's settings) to create, rename, recolour (11 presets or any `#rrggbb`), reorder and delete groups. Deleting a group keeps its instances. Each instance picks its group in **Instance settings → Group**. Groups are stored in `<data>/groups.json`.
 - **Two instance formats**, chosen when the instance is created and fixed after that:
   - **Instance:** only the game files (mods, configs, saves) live in the instance folder. `versions/`, `libraries/` and `assets/` are shared in `<data>/shared`.
   - **Full:** the instance folder holds its own complete copy of the version, so it is fully standalone.
