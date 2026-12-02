@@ -85,6 +85,11 @@ type Settings struct {
 	// DebugLog adds Debug-level lines (every HTTP request, installer output)
 	// to PILauncher.log.
 	DebugLog bool `json:"debugLog"`
+
+	// CheckUpdates looks for a newer PI Launcher on GitHub at startup.
+	CheckUpdates bool `json:"checkUpdates"`
+	// SkipUpdate is a release version the user chose to skip ("" = none).
+	SkipUpdate string `json:"skipUpdateVersion,omitempty"`
 }
 
 func defaults() Settings {
@@ -100,6 +105,7 @@ func defaults() Settings {
 		Downloads:   12,
 
 		DiscordEnabled: true,
+		CheckUpdates:   true,
 	}
 }
 

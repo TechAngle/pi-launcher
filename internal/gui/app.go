@@ -80,6 +80,7 @@ type App struct {
 	logsTab     logsState
 	setTab      settingsState
 	groups      groupsState
+	upd         updateState
 	confirm     confirmState
 	images      *imageCache
 	viewerCount int
@@ -110,6 +111,9 @@ func Run() {
 	a.applyTheme()
 	a.reloadInstances()
 	go a.startup()
+	if a.settings.CheckUpdates {
+		go a.checkUpdates(false)
+	}
 	go a.presenceLoop()
 	go func() {
 		for range time.Tick(300 * time.Millisecond) {
@@ -284,6 +288,10 @@ func (a *App) update(w *nucular.Window) {
 	// keep redrawing while something happens (progress, live logs)
 	a.anim.Store(len(a.tasks) > 0 || len(a.runningSessions()) > 0)
 
+	if a.upd.popup {
+		a.upd.popup = false
+		a.openUpdatePopup()
+	}
 	a.header(w)
 
 	statusH := 30

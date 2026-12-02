@@ -9,7 +9,10 @@ vars:
   # nucular's software renderer: the default Gio backend uploads every glyph as
   # its own GPU texture and used ~200 MB; this one stays around 70 MB.
   TAGS: nucular_shiny
-  LDFLAGS: -s -w -X pi/internal/launcher.Version={{.VER}}
+  # GitHub repository checked for launcher updates (CI sets GITHUB_REPOSITORY)
+  REPO:
+    sh: echo "${GITHUB_REPOSITORY:-TechAngle/pi-launcher}"
+  LDFLAGS: -s -w -X pi/internal/launcher.Version={{.VER}} -X pi/internal/update.Repo={{.REPO}}
   DIST: dist
 
 tasks:
