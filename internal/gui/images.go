@@ -33,9 +33,11 @@ const (
 // full-size bitmap, so parallel decodes would multiply the memory peak.
 var decodeMu sync.Mutex
 
-// imageCache downloads and decodes the pictures of the project shown on the
-// Modrinth/CurseForge tabs. Only the images of the current page are kept
-// (see keep), so memory stays bounded no matter how many packs are browsed.
+// imageCache downloads and decodes the pictures shown on the
+// Modrinth/CurseForge tabs. Description and gallery pictures are loaded only
+// while they are on screen and freed once they scroll away (see drop); only
+// their size is remembered, so the layout doesn't jump. keep forgets the
+// pictures of other packs altogether.
 type imageCache struct {
 	mu      sync.Mutex
 	entries map[string]*imgEntry
@@ -47,7 +49,8 @@ type imgEntry struct {
 	base   *image.RGBA // decoded, downscaled to maxBaseSide
 	err    error
 	done   bool
-	cancel context.CancelFunc
+	cancel context.CancelFunc // nil once dropped: the next get loads it again
+	size   image.Point        // size of the last view, kept after a drop
 
 	// last variant handed out: fitted to a box and flattened onto bg
 	view   *image.RGBA
@@ -68,9 +71,12 @@ func (c *imageCache) get(url string, maxW, maxH int, bg color.RGBA) (img *image.
 	defer c.mu.Unlock()
 	e := c.entries[url]
 	if e == nil {
-		ctx, cancel := context.WithCancel(context.Background())
-		e = &imgEntry{cancel: cancel}
+		e = &imgEntry{}
 		c.entries[url] = e
+	}
+	if e.cancel == nil && !e.done {
+		ctx, cancel := context.WithCancel(context.Background())
+		e.cancel = cancel
 		go c.load(ctx, url, e)
 		return nil, false, nil
 	}
@@ -83,8 +89,40 @@ func (c *imageCache) get(url string, maxW, maxH int, bg color.RGBA) (img *image.
 	if e.view == nil || e.viewW != maxW || e.viewH != maxH || e.viewBg != bg {
 		e.view = fit(e.base, maxW, maxH, bg)
 		e.viewW, e.viewH, e.viewBg = maxW, maxH, bg
+		e.size = e.view.Bounds().Size()
 	}
 	return e.view, true, nil
+}
+
+// height returns the height url will have when fitted into maxW×maxH: exact
+// once it is loaded, the last known one after a drop, 0 if not known yet.
+// failed reports a picture that can't be shown at all.
+func (c *imageCache) height(url string, maxW, maxH int) (h int, failed bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e := c.entries[url]
+	switch {
+	case e == nil:
+		return 0, false
+	case e.done && e.err != nil:
+		return 0, true
+	case e.base != nil:
+		return fitSize(e.base.Bounds().Size(), maxW, maxH).Y, false
+	}
+	return e.size.Y, false
+}
+
+// drop frees the pixels of url and cancels its download if it is still
+// running. Its size (or error) is kept for the layout.
+func (c *imageCache) drop(url string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e := c.entries[url]
+	if e == nil || e.cancel == nil || (e.done && e.err != nil) {
+		return
+	}
+	e.cancel()
+	e.cancel, e.done, e.base, e.view = nil, false, nil, nil
 }
 
 // keep drops (and cancels) every image whose URL is not in urls.
@@ -93,7 +131,9 @@ func (c *imageCache) keep(urls map[string]bool) {
 	defer c.mu.Unlock()
 	for u, e := range c.entries {
 		if !urls[u] {
-			e.cancel()
+			if e.cancel != nil {
+				e.cancel()
+			}
 			delete(c.entries, u)
 		}
 	}
@@ -107,12 +147,12 @@ func (c *imageCache) load(ctx context.Context, url string, e *imgEntry) {
 	}
 	img, err := fetchImage(ctx, url)
 	<-c.sem
+	c.mu.Lock()
 	if ctx.Err() != nil {
+		c.mu.Unlock()
 		return // dropped meanwhile
 	}
-	c.mu.Lock()
 	e.base, e.err, e.done = img, err, true
-	e.cancel()
 	c.mu.Unlock()
 	if c.changed != nil {
 		c.changed()
@@ -175,17 +215,23 @@ func fetchImage(ctx context.Context, url string) (*image.RGBA, error) {
 	return out, nil
 }
 
+// fitSize shrinks s to fit w×h, keeping the aspect ratio.
+func fitSize(s image.Point, w, h int) image.Point {
+	if s.X > w {
+		s = image.Pt(w, max(1, s.Y*w/s.X))
+	}
+	if s.Y > h {
+		s = image.Pt(max(1, s.X*h/s.Y), h)
+	}
+	return s
+}
+
 // scaleTo converts src to RGBA, shrinking it to fit w×h (keeps aspect ratio).
 func scaleTo(src image.Image, w, h int) *image.RGBA {
 	b := src.Bounds()
 	sw, sh := b.Dx(), b.Dy()
-	dw, dh := sw, sh
-	if dw > w {
-		dw, dh = w, max(1, sh*w/sw)
-	}
-	if dh > h {
-		dw, dh = max(1, dw*h/dh), h
-	}
+	d := fitSize(b.Size(), w, h)
+	dw, dh := d.X, d.Y
 	dst := image.NewRGBA(image.Rect(0, 0, dw, dh))
 	if dw == sw && dh == sh {
 		xdraw.Draw(dst, dst.Bounds(), src, b.Min, xdraw.Src)

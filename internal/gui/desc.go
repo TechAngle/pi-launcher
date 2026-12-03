@@ -14,7 +14,7 @@ import (
 )
 
 // descView lays out and draws a parsed project description: wrapped text
-// with headings, lists, quotes and code, plus images from the image cache.
+// with headings, lists, quotes and code, plus images loaded while on screen.
 // The layout is recomputed only when the width, fonts or content change.
 type descView struct {
 	blocks []richdoc.Block
@@ -35,17 +35,6 @@ type descRow struct {
 
 func (d *descView) set(blocks []richdoc.Block) {
 	d.blocks, d.rows, d.layoutW = blocks, nil, 0
-}
-
-// urls lists the images the description shows.
-func (d *descView) urls() []string {
-	var out []string
-	for _, b := range d.blocks {
-		if b.Kind == richdoc.Image {
-			out = append(out, b.URL)
-		}
-	}
-	return out
 }
 
 func (d *descView) layout(width int, fs fontSet, scale float64) {
@@ -102,15 +91,7 @@ func (a *App) drawDesc(w *nucular.Window, d *descView) {
 				out.FillRect(rect.Rect{X: bounds.X, Y: bounds.Y + bounds.H/2, W: bounds.W, H: max(1, a.sc(1))}, 0, mix(pal.Dim, pal.Bg, 0.5))
 			}
 		case richdoc.Image:
-			img, ok, err := a.images.get(r.url, width, a.sc(480), pal.Bg)
-			switch {
-			case !ok:
-				w.Row(20).Dynamic(1)
-				w.LabelColored(T("common.loadingImage"), "LC", pal.Dim)
-			case err == nil && img != nil:
-				a.centeredImage(w, img)
-			}
-			// failed images (SVG badges, dead links) are left out
+			a.lazyImage(w, r.url, width, a.sc(480))
 		default:
 			col := pal.Text
 			switch r.kind {
@@ -230,5 +211,43 @@ func (a *App) hint(w *nucular.Window, indent int, text string, col color.RGBA) {
 			w.RowScaled(lineH).Dynamic(1)
 		}
 		w.LabelColored(l, "LC", col)
+	}
+}
+
+// lazyImage draws a picture of a description or gallery. It is downloaded
+// only while it is on screen (or within one screen of it) and freed again
+// once it scrolls further away, so a long description never holds all its
+// pictures in memory. Pictures that can't be shown (SVG badges, dead links)
+// are left out.
+func (a *App) lazyImage(w *nucular.Window, url string, maxW, maxH int) {
+	h, failed := a.images.height(url, maxW, maxH)
+	if failed {
+		return
+	}
+	loading := h == 0
+	if loading {
+		h = a.sc(20)
+	}
+	w.RowScaled(h).Dynamic(1)
+	b, view := w.WidgetBounds(), w.Bounds
+	if b.Y+b.H < view.Y-view.H || b.Y > view.Y+2*view.H {
+		a.images.drop(url)
+		w.Spacing(1)
+		return
+	}
+	img, ok, err := a.images.get(url, maxW, maxH, a.pal.Bg)
+	switch {
+	case !ok:
+		w.LabelColored(T("common.loadingImage"), "LC", a.pal.Dim)
+	case err != nil || img.Bounds().Dy() != h:
+		// just loaded: the row was sized for the placeholder
+		w.Spacing(1)
+		a.wnd.Changed()
+	default:
+		ib := img.Bounds()
+		if bounds, out := w.Custom(0); out != nil {
+			x := bounds.X + max(0, (bounds.W-ib.Dx())/2)
+			out.DrawImage(rect.Rect{X: x, Y: bounds.Y, W: ib.Dx(), H: ib.Dy()}, img)
+		}
 	}
 }
