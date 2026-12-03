@@ -1,4 +1,4 @@
-package i18n
+package main
 
 import (
 	"go/ast"
@@ -23,12 +23,12 @@ func messages(t *testing.T) map[string]map[string]*goi18n.Message {
 	b := goi18n.NewBundle(language.English)
 	b.RegisterUnmarshalFunc("yaml", yaml.Unmarshal)
 	out := map[string]map[string]*goi18n.Message{}
-	ents, err := files.ReadDir("locales")
+	ents, err := localeFiles.ReadDir("locales")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, e := range ents {
-		data, _ := files.ReadFile("locales/" + e.Name())
+		data, _ := localeFiles.ReadFile("locales/" + e.Name())
 		mf, err := b.ParseMessageFileBytes(data, e.Name())
 		if err != nil {
 			t.Fatalf("%s: %v", e.Name(), err)
@@ -75,7 +75,7 @@ func plural(m *goi18n.Message) bool { return m.One != "" || m.Few != "" || m.Man
 
 func TestLocalesMatchEnglish(t *testing.T) {
 	all := messages(t)
-	en := all[Default]
+	en := all["en"]
 	for code, msgs := range all {
 		if msgs["language.name"] == nil {
 			t.Errorf("%s: language.name missing", code)
@@ -108,14 +108,14 @@ func TestLocalesMatchEnglish(t *testing.T) {
 // messages with counts that hit each CLDR category.
 func TestPluralForms(t *testing.T) {
 	all := messages(t)
-	load()
+	bundle := translations()
 	for code := range all {
 		loc := goi18n.NewLocalizer(bundle, code)
-		for id, m := range all[Default] {
+		for id, m := range all["en"] {
 			if !plural(m) {
 				continue
 			}
-			data := Args{}
+			data := map[string]any{}
 			for _, f := range fields(m) {
 				data[f] = "x"
 			}
@@ -129,10 +129,11 @@ func TestPluralForms(t *testing.T) {
 	}
 }
 
-// Every T("key", Args{…}) in the code must name a message that exists in
-// English and pass exactly the fields it uses.
+// Every T("key", Args{…}) of the GUI and every i18n.LocalizeConfig{MessageID:
+// "key", TemplateData: …} of the core packages must name a message that
+// exists in English and pass exactly the fields it uses.
 func TestCodeCalls(t *testing.T) {
-	en := messages(t)[Default]
+	en := messages(t)["en"]
 	root := filepath.Join("..", "..")
 	n := 0
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
@@ -150,28 +151,23 @@ func TestCodeCalls(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		ast.Inspect(f, func(node ast.Node) bool {
-			call, ok := node.(*ast.CallExpr)
-			if !ok || len(call.Args) == 0 || !isT(call.Fun) {
-				return true
-			}
-			lit, ok := call.Args[0].(*ast.BasicLit)
+		check := func(pos token.Pos, idExpr, data ast.Expr) {
+			lit, ok := idExpr.(*ast.BasicLit)
 			if !ok || lit.Kind != token.STRING {
-				return true // key built at run time
+				return // id built at run time
 			}
 			key, _ := strconv.Unquote(lit.Value)
 			n++
-			pos := fset.Position(call.Pos())
 			m := en[key]
 			if m == nil {
-				t.Errorf("%s: message %q is not in en.yaml", pos, key)
-				return true
+				t.Errorf("%s: message %q is not in en.yaml", fset.Position(pos), key)
+				return
 			}
 			var passed []string
-			if len(call.Args) > 1 {
-				cl, ok := call.Args[1].(*ast.CompositeLit)
+			if data != nil {
+				cl, ok := data.(*ast.CompositeLit)
 				if !ok {
-					return true // a map built elsewhere: can't check
+					return // a map built elsewhere: can't check
 				}
 				for _, el := range cl.Elts {
 					if kv, ok := el.(*ast.KeyValueExpr); ok {
@@ -184,7 +180,37 @@ func TestCodeCalls(t *testing.T) {
 			}
 			slices.Sort(passed)
 			if a, b := strings.Join(fields(m), ","), strings.Join(passed, ","); a != b {
-				t.Errorf("%s: %s gets fields %q, its message uses %q", pos, key, b, a)
+				t.Errorf("%s: %s gets fields %q, its message uses %q", fset.Position(pos), key, b, a)
+			}
+		}
+		ast.Inspect(f, func(node ast.Node) bool {
+			switch node := node.(type) {
+			case *ast.CallExpr:
+				if id, ok := node.Fun.(*ast.Ident); ok && id.Name == "T" && len(node.Args) > 0 {
+					var data ast.Expr
+					if len(node.Args) > 1 {
+						data = node.Args[1]
+					}
+					check(node.Pos(), node.Args[0], data)
+				}
+			case *ast.CompositeLit:
+				if sel, ok := node.Type.(*ast.SelectorExpr); ok && sel.Sel.Name == "LocalizeConfig" {
+					var id, data ast.Expr
+					for _, el := range node.Elts {
+						if kv, ok := el.(*ast.KeyValueExpr); ok {
+							switch k, _ := kv.Key.(*ast.Ident); {
+							case k == nil:
+							case k.Name == "MessageID":
+								id = kv.Value
+							case k.Name == "TemplateData":
+								data = kv.Value
+							}
+						}
+					}
+					if id != nil {
+						check(node.Pos(), id, data)
+					}
+				}
 			}
 			return true
 		})
@@ -194,45 +220,42 @@ func TestCodeCalls(t *testing.T) {
 		t.Fatal(err)
 	}
 	if n < 200 {
-		t.Fatalf("found only %d T() calls; is the check still right?", n)
+		t.Fatalf("found only %d messages in the code; is the check still right?", n)
 	}
-}
-
-func isT(fn ast.Expr) bool {
-	switch fn := fn.(type) {
-	case *ast.Ident:
-		return fn.Name == "T"
-	case *ast.SelectorExpr:
-		x, ok := fn.X.(*ast.Ident)
-		return ok && x.Name == "i18n" && fn.Sel.Name == "T"
-	}
-	return false
 }
 
 func TestTranslate(t *testing.T) {
-	defer Set(Default)
-	if got := T("task.failed", Args{"Task": "Install", "Error": "boom"}); got != "Install failed: boom" {
+	bundle := translations()
+	en := goi18n.NewLocalizer(bundle, "en")
+	tr := func(loc *goi18n.Localizer, id string, data map[string]any) string {
+		t.Helper()
+		cfg := &goi18n.LocalizeConfig{MessageID: id, TemplateData: data}
+		if n, ok := data["Count"]; ok {
+			cfg.PluralCount = n
+		}
+		s, err := loc.Localize(cfg)
+		if err != nil {
+			t.Errorf("%s: %v", id, err)
+		}
+		return s
+	}
+	if got := tr(en, "task.failed", map[string]any{"Task": "Install", "Error": "boom"}); got != "Install failed: boom" {
 		t.Errorf("format: %q", got)
 	}
-	if got := T("browse.count", Args{"Count": 1}); got != "1 modpack" {
+	if got := tr(en, "browse.count", map[string]any{"Count": 1}); got != "1 modpack" {
 		t.Errorf("en one: %q", got)
 	}
-	Set("uk")
-	if Current() != "uk" {
-		t.Fatalf("Current = %s", Current())
-	}
+	uk := goi18n.NewLocalizer(bundle, "uk-UA", "en")
 	for n, want := range map[int]string{1: "1 модпак", 3: "3 модпаки", 5: "5 модпаків", 21: "21 модпак"} {
-		if got := T("browse.count", Args{"Count": n}); got != want {
+		if got := tr(uk, "browse.count", map[string]any{"Count": n}); got != want {
 			t.Errorf("uk %d: %q, want %q", n, got, want)
 		}
 	}
-	if got := T("no.such.key"); got != "no.such.key" {
-		t.Errorf("unknown key: %q", got)
+	// An unknown language falls back to English.
+	if got := tr(goi18n.NewLocalizer(bundle, "xx"), "browse.count", map[string]any{"Count": 2}); got != "2 modpacks" {
+		t.Errorf("fallback: %q", got)
 	}
-	if langs := Languages(); langs[0].Code != Default || len(langs) < 4 {
-		t.Errorf("languages: %v", langs)
-	}
-	if Set("xx") == "xx" {
-		t.Error("unknown language accepted")
+	if len(bundle.LanguageTags()) < 4 {
+		t.Errorf("languages: %v", bundle.LanguageTags())
 	}
 }

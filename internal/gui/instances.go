@@ -112,7 +112,7 @@ func (a *App) instanceDetails(w *nucular.Window, in *instance.Instance) {
 	}
 	if w.ButtonText(T("inst.installRepair")) && !a.busy(T("task.installing", Args{"Name": in.Name})) {
 		a.startTask(T("task.installing", Args{"Name": in.Name}), func(ctx context.Context, rep func(string, int, int)) error {
-			return launcher.Install(ctx, in, rep, nil)
+			return launcher.Install(ctx, in, stages(rep), nil)
 		}, nil)
 	}
 	if w.ButtonText(T("tab.mods")) {
@@ -208,7 +208,7 @@ func (a *App) play(in *instance.Instance) {
 	}
 	user := a.settings.Username()
 	a.startTask(T("task.launching", Args{"Instance": in.Name}), func(ctx context.Context, rep func(string, int, int)) error {
-		sess, err := launcher.Launch(ctx, in, launcher.LaunchOptions{Username: user, OnLine: func(string) {}}, rep, nil)
+		sess, err := launcher.Launch(ctx, in, launcher.LaunchOptions{Username: user, OnLine: func(string) {}, Presence: T("presence.playing", Args{"Instance": in.Name})}, stages(rep), nil)
 		if err != nil {
 			return err
 		}
@@ -264,10 +264,10 @@ func (a *App) updatePack(in *instance.Instance, f platform.File) {
 	a.startTask(T("task.updating", Args{"Name": in.Name}), func(ctx context.Context, rep func(string, int, int)) error {
 		p := platform.Get(in.Source, key)
 		platform.RemovePackFiles(in)
-		if err := p.InstallPack(ctx, in, f, workers, platform.Reporter(rep)); err != nil {
+		if err := p.InstallPack(ctx, in, f, workers, stages(rep)); err != nil {
 			return err
 		}
-		return launcher.Install(ctx, in, rep, nil)
+		return launcher.Install(ctx, in, stages(rep), nil)
 	}, func(err error) {
 		if err == nil {
 			delete(a.packUpdates, in.Dir())

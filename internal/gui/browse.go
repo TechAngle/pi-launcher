@@ -444,10 +444,10 @@ func (a *App) installPack(b *browseState, p platform.Project, f platform.File) {
 	key, workers := a.settings.CurseForgeKey, a.settings.Downloads
 	prov := b.provider(key)
 	a.startTask(T("task.installing", Args{"Name": name}), func(ctx context.Context, rep func(string, int, int)) error {
-		if err := prov.InstallPack(ctx, in, f, workers, platform.Reporter(rep)); err != nil {
+		if err := prov.InstallPack(ctx, in, f, workers, stages(rep)); err != nil {
 			return err
 		}
-		return launcher.Install(ctx, in, rep, nil)
+		return launcher.Install(ctx, in, stages(rep), nil)
 	}, func(err error) {
 		a.reloadInstances()
 	})

@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"pi/internal/config"
-	"pi/internal/i18n"
 )
 
 // Level of a log line.
@@ -134,22 +133,6 @@ func Read(path string) ([]string, error) {
 
 // EditorChoices lists editors shown in settings.
 var EditorChoices = []string{config.EditorSystem, config.EditorVSCode, config.EditorSublime, config.EditorNotepad, config.EditorCustom}
-
-// EditorLabel is a pretty name for an editor id.
-func EditorLabel(id string) string {
-	switch id {
-	case config.EditorVSCode:
-		return "Visual Studio Code"
-	case config.EditorSublime:
-		return "Sublime Text"
-	case config.EditorNotepad:
-		return i18n.T("editor.notepad")
-	case config.EditorCustom:
-		return i18n.T("editor.custom")
-	default:
-		return i18n.T("editor.system")
-	}
-}
 
 func firstExisting(paths ...string) string {
 	for _, p := range paths {

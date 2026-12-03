@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicksnyder/go-i18n/v2/i18n"
+
 	"pi/internal/instance"
 	"pi/internal/netx"
 )
@@ -109,9 +111,9 @@ type Provider interface {
 }
 
 // Reporter receives progress.
-type Reporter func(stage string, done, total int)
+type Reporter func(stage *i18n.LocalizeConfig, done, total int)
 
-func (r Reporter) do(stage string, done, total int) {
+func (r Reporter) do(stage *i18n.LocalizeConfig, done, total int) {
 	if r != nil {
 		r(stage, done, total)
 	}

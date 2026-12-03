@@ -14,6 +14,7 @@ import (
 	"github.com/aarzilli/nucular"
 	"github.com/aarzilli/nucular/label"
 	"github.com/aarzilli/nucular/rect"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 
 	"pi/internal/applog"
 	"pi/internal/config"
@@ -89,8 +90,11 @@ type App struct {
 	anim atomic.Bool
 }
 
-// Run starts the GUI and blocks until the window is closed.
-func Run() {
+// Run starts the GUI with the translations in b and blocks until the window
+// is closed.
+func Run(b *i18n.Bundle) {
+	bundle = b
+	setLanguage(config.Get().Language)
 	a := &App{
 		settings:    config.Get(),
 		sessions:    map[string]*launcher.Session{},
