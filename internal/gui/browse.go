@@ -2,7 +2,6 @@ package gui
 
 import (
 	"context"
-	"image"
 	"strings"
 
 	"github.com/aarzilli/nucular"
@@ -246,7 +245,7 @@ func (a *App) loadDetails(b *browseState) {
 	p := b.results[b.selected]
 	b.detFor, b.details, b.detBusy, b.detErr, b.resetDesc = p.ID, nil, true, "", true
 	b.desc.set(nil)
-	// only the pictures of the selected pack stay in memory
+	// forget the pictures of the previous pack
 	a.images.keep(map[string]bool{p.IconURL: true})
 	key := a.settings.CurseForgeKey
 	go func() {
@@ -267,14 +266,6 @@ func (a *App) loadDetails(b *browseState) {
 			} else {
 				b.details = d
 				b.desc.set(blocks)
-				keep := map[string]bool{p.IconURL: true, d.IconURL: true}
-				for _, u := range b.desc.urls() {
-					keep[u] = true
-				}
-				for _, u := range galleryShown(d) {
-					keep[u] = true
-				}
-				a.images.keep(keep)
 			}
 		}
 		a.mu.Unlock()
@@ -426,29 +417,11 @@ func (a *App) packDetails(w *nucular.Window, b *browseState, p platform.Project)
 				g.LabelColored(T("browse.gallery"), "LB", pal.Accent)
 				gw := b.desc.layoutW
 				for _, u := range gal {
-					img, ok, err := a.images.get(u, gw, a.sc(400), pal.Bg)
-					if !ok {
-						g.Row(20).Dynamic(1)
-						g.LabelColored(T("common.loadingImage"), "LC", pal.Dim)
-						continue
-					}
-					if err != nil {
-						continue
-					}
-					a.centeredImage(g, img)
+					a.lazyImage(g, u, gw, a.sc(400))
 				}
 			}
 		}
 		g.GroupEnd()
-	}
-}
-
-func (a *App) centeredImage(w *nucular.Window, img *image.RGBA) {
-	ib := img.Bounds()
-	w.RowScaled(ib.Dy()).Dynamic(1)
-	if bounds, out := w.Custom(0); out != nil {
-		x := bounds.X + max(0, (bounds.W-ib.Dx())/2)
-		out.DrawImage(rect.Rect{X: x, Y: bounds.Y, W: ib.Dx(), H: ib.Dy()}, img)
 	}
 }
 
