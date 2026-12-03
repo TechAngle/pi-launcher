@@ -41,17 +41,17 @@ While a game runs, the status switches to the instance name, Minecraft version, 
 
 Discord limits how often a status can change, so tab switches show up within a few seconds. If Discord starts after the launcher, the launcher connects within about 15 seconds.
 
-It is on by default and uses the built-in PI Launcher application (ID `700342616775983196`). In **Settings → Discord Rich Presence** you can turn it off, or press **Test** to check that it works.
+It is on by default and uses the built-in PI Launcher Discord application. In **Settings → Discord Rich Presence** you can turn it off, or press **Test** to check that it works.
 
 The Application ID and the image are not in the settings window. They live in `<data>/discord_config.ini`, which is created on first start. **Edit file** in Settings opens it:
 
 ```ini
-client_id=700342616775983196
+client_id=
 ; an asset key from the app's Rich Presence → Art Assets, or an https:// link
 large_image=
 ```
 
-Changes apply while the launcher runs. An empty `client_id` means the default app. Values set in Settings by older versions are moved into this file automatically.
+Changes apply while the launcher runs. An empty `client_id` means the built-in app; put your own Application ID there to use your own app. Values set in Settings by older versions are moved into this file automatically.
 
 The launcher talks to the desktop client over its local IPC pipe, so no extra libraries are needed.
 
