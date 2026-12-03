@@ -6,8 +6,11 @@ import (
 	"pi/internal/i18n"
 )
 
-// T translates a key of the interface texts (see package i18n).
-func T(key string, args ...any) string { return i18n.T(key, args...) }
+// Args are the named values of a message's {{.Name}} fields.
+type Args = i18n.Args
+
+// T returns an interface text in the current language (see package i18n).
+func T(key string, args ...Args) string { return i18n.T(key, args...) }
 
 // HasT reports whether key has a translation.
 func HasT(key string) bool { return i18n.Has(key) }
@@ -16,7 +19,7 @@ func HasT(key string) bool { return i18n.Has(key) }
 func (a *App) languageSettings(w *nucular.Window) (changed bool) {
 	cfg := &a.settings
 	langs := i18n.Languages()
-	names := []string{T("lang.auto", languageName(i18n.Detect()))}
+	names := []string{T("lang.auto", Args{"Language": languageName(i18n.Detect())})}
 	sel := 0
 	for i, l := range langs {
 		names = append(names, l.Name)

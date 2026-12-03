@@ -75,7 +75,7 @@ func (a *App) fontSettings(w *nucular.Window) (changed bool) {
 	if w.ButtonText(T("users.use")) {
 		p := strings.Trim(fieldText(s.fontPath), `"`)
 		if _, err := os.Stat(p); err != nil {
-			a.noticeLocked(T("fonts.notFound", p), true)
+			a.noticeLocked(T("fonts.notFound", Args{"Path": p}), true)
 		} else if _, err := fontData(p); err != nil {
 			a.noticeLocked(err.Error(), true)
 		} else {

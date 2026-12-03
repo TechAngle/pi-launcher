@@ -19,7 +19,7 @@ func (a *App) portableSettings(w *nucular.Window) {
 	w.Row(28).Static(130, 0)
 	w.LabelColored(T("port.label"), "LC", a.pal.Dim)
 	on := s.portable
-	if w.CheckboxText(T("port.checkbox", config.PortableDir()), &on) {
+	if w.CheckboxText(T("port.checkbox", Args{"Folder": config.PortableDir()}), &on) {
 		a.askPortable(on)
 	}
 
@@ -33,12 +33,12 @@ func (a *App) portableSettings(w *nucular.Window) {
 		}
 		w.Row(28).Static(130, 0, 140)
 		w.Spacing(1)
-		w.LabelColored(T("port.restartRequired", target), "LC", a.pal.Warn)
+		w.LabelColored(T("port.restartRequired", Args{"Folder": target}), "LC", a.pal.Warn)
 		if w.ButtonText(T("port.restartNow")) {
 			a.restart()
 		}
 	default:
-		a.infoRow(w, T("port.logs", config.LogsDir()), a.pal.Dim)
+		a.infoRow(w, T("port.logs", Args{"Folder": config.LogsDir()}), a.pal.Dim)
 	}
 }
 
@@ -54,14 +54,14 @@ func (a *App) askPortable(on bool) {
 	var title, text string
 	if on {
 		title = T("port.onTitle")
-		text = T("port.onText", config.PortableDir(), cur)
+		text = T("port.onText", Args{"Portable": config.PortableDir(), "Current": cur})
 	} else {
 		title = T("port.offTitle")
-		text = T("port.offText", config.DefaultRoot(), config.PortableDir())
+		text = T("port.offText", Args{"Default": config.DefaultRoot(), "Portable": config.PortableDir()})
 	}
 	a.askConfirmWide(title, text, map[bool]string{true: T("port.enable"), false: T("port.disable")}[on], 620, func() {
 		if err := config.SetPortable(on); err != nil {
-			a.noticeLocked(T("port.error", err.Error()), true)
+			a.noticeLocked(T("port.error", Args{"Error": err.Error()}), true)
 			return
 		}
 		a.setTab.portable = on
@@ -73,13 +73,13 @@ func (a *App) askPortable(on bool) {
 func (a *App) restart() {
 	exe, err := os.Executable()
 	if err != nil {
-		a.noticeLocked(T("port.restartFailed", err.Error()), true)
+		a.noticeLocked(T("port.restartFailed", Args{"Error": err.Error()}), true)
 		return
 	}
 	cmd := exec.Command(exe, os.Args[1:]...)
 	if err := cmd.Start(); err != nil {
 		slog.Error("restart failed", "err", err)
-		a.noticeLocked(T("port.restartFailed", err.Error()), true)
+		a.noticeLocked(T("port.restartFailed", Args{"Error": err.Error()}), true)
 		return
 	}
 	slog.Info("restarting", "newPid", cmd.Process.Pid)

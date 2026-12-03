@@ -161,7 +161,7 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 	if w.ButtonText(T("set.editFile")) {
 		config.Discord() // creates it with the defaults if missing
 		if err := logs.OpenInEditor(config.DiscordINIPath()); err != nil {
-			a.noticeLocked(T("notice.openFileError", err.Error()), true)
+			a.noticeLocked(T("notice.openFileError", Args{"Error": err.Error()}), true)
 		}
 	}
 	w.Row(28).Static(130, 0)
@@ -218,7 +218,7 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 	w.Label(applog.Path(), "LC")
 	if w.ButtonText(T("set.openLog")) {
 		if err := logs.OpenInEditor(applog.Path()); err != nil {
-			a.noticeLocked(T("notice.openLogError", err.Error()), true)
+			a.noticeLocked(T("notice.openLogError", Args{"Error": err.Error()}), true)
 		}
 	}
 	w.Row(28).Static(130, 0)
@@ -231,7 +231,7 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 
 	if changed {
 		if err := config.Save(*cfg); err != nil {
-			a.noticeLocked(T("notice.saveSettingsError", err.Error()), true)
+			a.noticeLocked(T("notice.saveSettingsError", Args{"Error": err.Error()}), true)
 		} else {
 			a.noticeLocked(T("notice.settingsSaved"), false)
 		}

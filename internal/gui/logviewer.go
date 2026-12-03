@@ -92,7 +92,7 @@ func (a *App) logsTabUI(w *nucular.Window) {
 			}
 			if fw.ButtonText(T("logs.openEditor")) {
 				if err := logs.OpenInEditor(f.Path); err != nil {
-					a.noticeLocked(T("logs.editorError", err.Error()), true)
+					a.noticeLocked(T("logs.editorError", Args{"Error": err.Error()}), true)
 				}
 			}
 		}
@@ -153,7 +153,7 @@ func (a *App) openFileViewer(path string) {
 }
 
 func (a *App) openLiveViewer(s *launcher.Session) {
-	v := a.newViewer(T("logs.liveTitle", s.Instance.Name))
+	v := a.newViewer(T("logs.liveTitle", Args{"Instance": s.Instance.Name}))
 	v.sess = s
 	v.path = s.LogPath
 	a.showViewer(v)
@@ -162,7 +162,7 @@ func (a *App) openLiveViewer(s *launcher.Session) {
 func (a *App) showViewer(v *logViewer) {
 	a.viewerCount++
 	off := 30 * (a.viewerCount % 6)
-	a.wnd.PopupOpen(T("logs.popupTitle", v.title),
+	a.wnd.PopupOpen(T("logs.popupTitle", Args{"Title": v.title}),
 		nucular.WindowTitle|nucular.WindowBorder|nucular.WindowMovable|nucular.WindowScalable|nucular.WindowClosable|nucular.WindowNoScrollbar|nucular.WindowNonmodal,
 		rect.Rect{X: 60 + off, Y: 40 + off, W: 1000, H: 620}, true, v.update)
 }
@@ -255,7 +255,7 @@ func (v *logViewer) update(w *nucular.Window) {
 	for _, cb := range []struct {
 		name string
 		val  *bool
-	}{{T("logs.level.debug"), &v.showDebug}, {T("logs.level.info"), &v.showInfo}, {T("logs.level.warn"), &v.showWarn}, {T("logs.level.error"), &v.showError}, {T("logs.level.other"), &v.showOther}} {
+	}{{T("logs.level.debug"), &v.showDebug}, {T("logs.level.info"), &v.showInfo}, {T("logs.level.warn"), &v.showWarn}, {T("logs.level.error"), &v.showError}, {T("logs.level.misc"), &v.showOther}} {
 		if w.CheckboxText(cb.name, cb.val) {
 			v.rebuild = true
 		}
@@ -269,7 +269,7 @@ func (v *logViewer) update(w *nucular.Window) {
 	w.Row(28).Static(130, 130, 110, 0)
 	if w.ButtonText(T("logs.openEditor")) && v.path != "" {
 		if err := logs.OpenInEditor(v.path); err != nil {
-			a.noticeLocked(T("logs.editorError", err.Error()), true)
+			a.noticeLocked(T("logs.editorError", Args{"Error": err.Error()}), true)
 		}
 	}
 	if w.ButtonText(T("inst.openFolder")) && v.path != "" {
@@ -278,12 +278,12 @@ func (v *logViewer) update(w *nucular.Window) {
 	if w.ButtonText(T("logs.copyAll")) {
 		w.SetClipboard(strings.Join(v.lines, "\n"))
 	}
-	status := T("logs.lines", len(v.lines))
+	status := T("logs.lines", Args{"N": len(v.lines)})
 	if v.cut {
-		status = T("logs.lastLines", len(v.lines))
+		status = T("logs.lastLines", Args{"Count": len(v.lines)})
 	}
 	if v.needle != "" {
-		status += " · " + T("logs.matches", v.matches)
+		status += " · " + T("logs.matches", Args{"N": v.matches})
 	}
 	if v.sess != nil {
 		if v.sess.Running() {
