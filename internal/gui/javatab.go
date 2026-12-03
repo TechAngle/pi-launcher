@@ -32,7 +32,7 @@ func (a *App) loadJavas(rescan bool) {
 		a.mu.Lock()
 		a.javaTab.installs, a.javaTab.scanning, a.javaTab.loaded = list, false, true
 		if rescan {
-			a.noticeLocked(T("java.found", len(list)), false)
+			a.noticeLocked(T("java.found", Args{"N": len(list)}), false)
 		}
 		a.mu.Unlock()
 		a.wnd.Changed()
@@ -97,13 +97,13 @@ func (a *App) javaTabUI(w *nucular.Window) {
 			in, err := java.Probe(context.Background(), path)
 			a.mu.Lock()
 			if err != nil {
-				a.noticeLocked(T("java.notWorking", path), true)
+				a.noticeLocked(T("java.notWorking", Args{"Path": path}), true)
 			} else {
 				in.Source = "manual"
 				j.installs = append(j.installs, *in)
 				a.settings.DefaultJava = in.Path
 				config.Save(a.settings)
-				a.noticeLocked(T("java.added", in.Version), false)
+				a.noticeLocked(T("java.added", Args{"Version": in.Version}), false)
 			}
 			a.mu.Unlock()
 			a.wnd.Changed()

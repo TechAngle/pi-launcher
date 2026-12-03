@@ -51,16 +51,16 @@ func (a *App) checkUpdates(manual bool) {
 	case errors.Is(err, update.ErrNoReleases):
 		u.msg, u.msgErr = T("upd.noReleases"), false
 	case err != nil:
-		u.msg, u.msgErr = T("upd.failed", err.Error()), true
+		u.msg, u.msgErr = T("upd.failed", Args{"Error": err.Error()}), true
 		if !manual {
 			slog.Info("automatic update check skipped", "err", err)
 			return
 		}
 	case r == nil:
-		u.msg, u.msgErr = T("upd.latest", launcher.Version), false
+		u.msg, u.msgErr = T("upd.latest", Args{"Version": launcher.Version}), false
 	default:
 		u.latest = r
-		u.msg, u.msgErr = T("upd.available", r.Version), false
+		u.msg, u.msgErr = T("upd.available", Args{"Version": r.Version}), false
 		slog.Info("update available", "current", launcher.Version, "latest", r.Version)
 		if manual || r.Version != a.settings.SkipUpdate {
 			u.popup = true
@@ -79,9 +79,9 @@ func (a *App) openUpdatePopup() {
 	if r == nil {
 		return
 	}
-	text := T("upd.dialogText", r.Version, launcher.Version)
+	text := T("upd.dialogText", Args{"Latest": r.Version, "Current": launcher.Version})
 	if !r.Published.IsZero() {
-		text += "\n" + T("upd.released", r.Published.Local().Format("2006-01-02"))
+		text += "\n" + T("upd.released", Args{"Date": r.Published.Local().Format("2006-01-02")})
 	}
 	if notes := releaseNotes(r.Notes, 12); notes != "" {
 		text += "\n\n" + notes
@@ -139,7 +139,7 @@ func (a *App) openReleaseLink(r *update.Release, download bool) {
 		url = r.AssetURL
 	}
 	if err := logs.OpenDefault(url); err != nil {
-		a.noticeLocked(T("notice.browserError", err.Error()), true)
+		a.noticeLocked(T("notice.browserError", Args{"Error": err.Error()}), true)
 	}
 }
 
@@ -169,7 +169,7 @@ func (a *App) updateSettings(w *nucular.Window) (changed bool) {
 	a.heading(w, T("upd.heading"))
 	w.Row(28).Static(130, 0)
 	w.LabelColored(T("upd.version"), "LC", a.pal.Dim)
-	w.Label(T("upd.versionLine", launcher.Name, launcher.Version, update.Repo), "LC")
+	w.Label(T("upd.versionLine", Args{"Name": launcher.Name, "Version": launcher.Version, "Repo": update.Repo}), "LC")
 	w.Row(28).Static(130, 0)
 	w.Spacing(1)
 	if w.CheckboxText(T("upd.atStart"), &cfg.CheckUpdates) {

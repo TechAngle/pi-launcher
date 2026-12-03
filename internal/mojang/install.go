@@ -54,7 +54,7 @@ func (d Dirs) Install(ctx context.Context, m *Manifest, id string, workers int, 
 	cur := id
 	for i := 0; cur != "" && i < 8; i++ {
 		if _, err := os.Stat(d.VersionJSON(cur)); err != nil {
-			rep.report(i18n.T("stage.versionInfo", cur), 0, 1)
+			rep.report(i18n.T("stage.versionInfo", i18n.Args{"Version": cur}), 0, 1)
 			if err := d.EnsureVanillaJSON(ctx, m, cur); err != nil {
 				return err
 			}

@@ -95,7 +95,7 @@ func (a *App) createTab(w *nucular.Window) {
 					if err != nil {
 						c.loaderErr = err.Error()
 					} else if len(vs) == 0 {
-						c.loaderErr = T("create.loaderUnavailable", loaders.DisplayName(ld), mc)
+						c.loaderErr = T("create.loaderUnavailable", Args{"Loader": loaders.DisplayName(ld), "Minecraft": mc})
 					}
 				}
 				a.mu.Unlock()
@@ -202,7 +202,7 @@ func (a *App) createInstance() {
 	a.selInst = in.Dir()
 	a.tab = tabInstances
 	c.nameEdited = false
-	a.startTask(T("task.installing", in.Name), func(ctx context.Context, rep func(string, int, int)) error {
+	a.startTask(T("task.installing", Args{"Name": in.Name}), func(ctx context.Context, rep func(string, int, int)) error {
 		return launcher.Install(ctx, in, rep, nil)
 	}, nil)
 }

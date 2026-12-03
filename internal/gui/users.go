@@ -53,7 +53,7 @@ func (a *App) usersEditor(w *nucular.Window) bool {
 		if err := validName(name); err != nil {
 			a.noticeLocked(err.Error(), true)
 		} else if hasUser(cfg.Accounts, name) {
-			a.noticeLocked(T("users.exists", name), true)
+			a.noticeLocked(T("users.exists", Args{"Name": name}), true)
 		} else {
 			cfg.Accounts = append(cfg.Accounts, name)
 			cfg.Active = len(cfg.Accounts) - 1
@@ -85,10 +85,10 @@ func (a *App) userManagerPopup(w *nucular.Window) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	w.Row(26).Dynamic(1)
-	w.LabelColored(T("users.count", len(a.settings.Accounts)), "LC", a.pal.Accent)
+	w.LabelColored(T("users.count", Args{"N": len(a.settings.Accounts)}), "LC", a.pal.Accent)
 	if a.usersEditor(w) {
 		if err := config.Save(a.settings); err != nil {
-			a.noticeLocked(T("notice.saveSettingsError", err.Error()), true)
+			a.noticeLocked(T("notice.saveSettingsError", Args{"Error": err.Error()}), true)
 		}
 	}
 	w.Row(10).Dynamic(1)

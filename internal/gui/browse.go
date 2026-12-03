@@ -69,7 +69,7 @@ func (a *App) browseTab(w *nucular.Window, b *browseState) {
 	if b.source == instance.SourceCurseForge {
 		name = "CurseForge"
 	}
-	a.heading(w, T("browse.title", name))
+	a.heading(w, T("browse.title", Args{"Source": name}))
 
 	if b.source == instance.SourceCurseForge && a.settings.CurseForgeKey == "" {
 		a.hint(w, 0, T("browse.cfKey"), a.pal.Text)
@@ -134,7 +134,7 @@ func (a *App) resultList(lw *nucular.Window, b *browseState) {
 			a.selectProject(b, i)
 		}
 		lw.Row(18).Dynamic(1)
-		lw.LabelColored("   "+T("browse.byLine", p.Author, humanCount(p.Downloads)), "LC", a.pal.Dim)
+		lw.LabelColored("   "+T("browse.byLine", Args{"Author": p.Author, "Downloads": humanCount(p.Downloads)}), "LC", a.pal.Dim)
 	}
 	// infinite scroll: when the last row comes into view, fetch the next page
 	switch {
@@ -154,7 +154,7 @@ func (a *App) resultList(lw *nucular.Window, b *browseState) {
 		}
 	default:
 		lw.Row(24).Dynamic(1)
-		lw.LabelColored(T("browse.count", len(b.results)), "CC", a.pal.Dim)
+		lw.LabelColored(T("browse.count", Args{"Count": len(b.results)}), "CC", a.pal.Dim)
 	}
 }
 
@@ -194,7 +194,7 @@ func (a *App) fetchPage(b *browseState, gen int) {
 			if first {
 				b.err = err.Error()
 			} else {
-				b.moreErr = T("browse.moreError", err.Error())
+				b.moreErr = T("browse.moreError", Args{"Error": err.Error()})
 			}
 			return
 		}
@@ -302,7 +302,7 @@ func (a *App) packDetails(w *nucular.Window, b *browseState, p platform.Project)
 		iconURL = b.details.IconURL
 	}
 	iconSide := a.sc(64)
-	meta := T("browse.byLine", p.Author, humanCount(p.Downloads))
+	meta := T("browse.byLine", Args{"Author": p.Author, "Downloads": humanCount(p.Downloads)})
 	if len(p.Categories) > 0 {
 		meta += " · " + strings.Join(p.Categories, ", ")
 	}
@@ -406,7 +406,7 @@ func (a *App) packDetails(w *nucular.Window, b *browseState, p platform.Project)
 			g.LabelColored(T("browse.loadingDesc"), "LC", pal.Dim)
 		case b.detErr != "":
 			g.Row(60).Dynamic(1)
-			g.LabelWrapColored(T("browse.descError", b.detErr), pal.Err)
+			g.LabelWrapColored(T("browse.descError", Args{"Error": b.detErr}), pal.Err)
 		case len(b.desc.blocks) == 0 && len(galleryShown(b.details)) == 0:
 			g.Row(24).Dynamic(1)
 			g.LabelColored(T("browse.noDesc"), "LC", pal.Dim)
@@ -443,7 +443,7 @@ func (a *App) installPack(b *browseState, p platform.Project, f platform.File) {
 	a.selInst = in.Dir()
 	key, workers := a.settings.CurseForgeKey, a.settings.Downloads
 	prov := b.provider(key)
-	a.startTask(T("task.installing", name), func(ctx context.Context, rep func(string, int, int)) error {
+	a.startTask(T("task.installing", Args{"Name": name}), func(ctx context.Context, rep func(string, int, int)) error {
 		if err := prov.InstallPack(ctx, in, f, workers, platform.Reporter(rep)); err != nil {
 			return err
 		}

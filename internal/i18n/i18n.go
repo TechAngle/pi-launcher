@@ -1,27 +1,31 @@
-// Package i18n holds the interface translations. Each language is a YAML
-// file in locales/ (embedded into the binary); nested keys are joined with
-// dots, so
+// Package i18n holds the interface translations, using go-i18n
+// (github.com/nicksnyder/go-i18n). Each language is a YAML message file in
+// locales/ (embedded into the binary); nested keys are joined with dots, so
 //
-//	settings:
-//	  heading: Settings
+//	tab:
+//	  settings: "Settings"
 //
-// is looked up as T("settings.heading"). Values are fmt format strings; use
-// %[1]s style verbs when a translation needs the arguments in another order.
+// is the message tab.settings. Values are templates: {{.Name}} is filled in
+// from the Args passed to T. A message counted by the "Count" argument has
+// one entry per plural form of its language (one, few, many, other…).
 //
-// A key missing from the current language falls back to English, and a key
-// missing from English is shown as is (and makes the tests fail).
+// A message missing from the current language falls back to English, and a
+// message missing from English is shown as its key (and makes the tests fail).
 package i18n
 
 import (
 	"embed"
-	"fmt"
+	"errors"
 	"log/slog"
 	"os"
+	"path"
 	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
 
+	goi18n "github.com/nicksnyder/go-i18n/v2/i18n"
+	"golang.org/x/text/language"
 	"gopkg.in/yaml.v3"
 )
 
@@ -31,6 +35,10 @@ var files embed.FS
 // Default is the fallback language.
 const Default = "en"
 
+// Args are the named values of a message's {{.Name}} fields. The value under
+// "Count" also selects the plural form.
+type Args = map[string]any
+
 // Language is one available translation.
 type Language struct {
 	Code string // "en", "uk", …
@@ -39,30 +47,33 @@ type Language struct {
 
 var (
 	loadOnce sync.Once
-	tables   map[string]map[string]string
+	bundle   *goi18n.Bundle
 	langs    []Language
-	current  atomic.Pointer[string]
+	english  *goi18n.Localizer
+	current  atomic.Pointer[state]
 )
+
+type state struct {
+	code string
+	loc  *goi18n.Localizer
+}
 
 func load() {
 	loadOnce.Do(func() {
-		tables = map[string]map[string]string{}
+		bundle = goi18n.NewBundle(language.English)
+		bundle.RegisterUnmarshalFunc("yaml", yaml.Unmarshal)
 		ents, _ := files.ReadDir("locales")
 		for _, e := range ents {
-			code := strings.TrimSuffix(e.Name(), ".yaml")
-			data, err := files.ReadFile("locales/" + e.Name())
-			if err != nil {
-				continue
-			}
-			t, err := parse(data)
-			if err != nil {
+			if _, err := bundle.LoadMessageFileFS(files, path.Join("locales", e.Name())); err != nil {
 				// caught by the tests; never stop the launcher over a translation
 				slog.Error("bad translation file", "file", e.Name(), "err", err)
-				continue
 			}
-			tables[code] = t
-			name := t["language.name"]
-			if name == "" {
+		}
+		english = goi18n.NewLocalizer(bundle, Default)
+		for _, tag := range bundle.LanguageTags() {
+			code := tag.String()
+			name, err := goi18n.NewLocalizer(bundle, code).Localize(&goi18n.LocalizeConfig{MessageID: "language.name"})
+			if err != nil || name == "" {
 				name = code
 			}
 			langs = append(langs, Language{code, name})
@@ -77,38 +88,6 @@ func load() {
 	})
 }
 
-// parse flattens a YAML document into dotted keys.
-func parse(data []byte) (map[string]string, error) {
-	var root map[string]any
-	if err := yaml.Unmarshal(data, &root); err != nil {
-		return nil, err
-	}
-	out := map[string]string{}
-	var walk func(prefix string, v any) error
-	walk = func(prefix string, v any) error {
-		switch v := v.(type) {
-		case map[string]any:
-			for k, sub := range v {
-				key := k
-				if prefix != "" {
-					key = prefix + "." + k
-				}
-				if err := walk(key, sub); err != nil {
-					return err
-				}
-			}
-		case string:
-			out[prefix] = v
-		case nil:
-			out[prefix] = ""
-		default:
-			out[prefix] = fmt.Sprint(v)
-		}
-		return nil
-	}
-	return out, walk("", root)
-}
-
 // Languages lists the available translations, English first.
 func Languages() []Language {
 	load()
@@ -119,18 +98,27 @@ func Languages() []Language {
 // language when available, else English). It returns the code in use.
 func Set(code string) string {
 	load()
-	if _, ok := tables[code]; !ok {
+	if !available(code) {
 		code = Detect()
 	}
-	current.Store(&code)
+	current.Store(&state{code, goi18n.NewLocalizer(bundle, code, Default)})
 	slog.Info("language", "code", code)
 	return code
 }
 
+func available(code string) bool {
+	for _, l := range langs {
+		if l.Code == code {
+			return true
+		}
+	}
+	return false
+}
+
 // Current is the code of the language in use.
 func Current() string {
-	if p := current.Load(); p != nil {
-		return *p
+	if s := current.Load(); s != nil {
+		return s.code
 	}
 	return Default
 }
@@ -138,15 +126,19 @@ func Current() string {
 // Detect returns the best available language for the system settings.
 func Detect() string {
 	load()
-	for _, tag := range systemLanguages() {
-		tag = strings.ToLower(strings.ReplaceAll(tag, "_", "-"))
-		base, _, _ := strings.Cut(tag, "-")
-		base, _, _ = strings.Cut(base, ".") // LANG=uk_UA.UTF-8
-		if _, ok := tables[base]; ok {
-			return base
+	var want []language.Tag
+	for _, s := range systemLanguages() {
+		s, _, _ = strings.Cut(s, ".") // LANG=uk_UA.UTF-8
+		if t, err := language.Parse(strings.ReplaceAll(s, "_", "-")); err == nil {
+			want = append(want, t)
 		}
 	}
-	return Default
+	tags := bundle.LanguageTags()
+	_, i, conf := language.NewMatcher(tags).Match(want...)
+	if conf == language.No {
+		return Default
+	}
+	return tags[i].String()
 }
 
 func envLanguages() []string {
@@ -159,24 +151,31 @@ func envLanguages() []string {
 	return out
 }
 
-// T translates key and formats it with args.
-func T(key string, args ...any) string {
+// T returns the message key in the current language, filled in with args.
+func T(key string, args ...Args) string {
 	load()
-	s, ok := tables[Current()][key]
-	if !ok {
-		if s, ok = tables[Default][key]; !ok {
-			s = key
+	loc := english
+	if s := current.Load(); s != nil {
+		loc = s.loc
+	}
+	cfg := &goi18n.LocalizeConfig{MessageID: key}
+	if len(args) > 0 {
+		cfg.TemplateData = args[0]
+		if n, ok := args[0]["Count"]; ok {
+			cfg.PluralCount = n
 		}
 	}
-	if len(args) == 0 {
-		return s
+	msg, err := loc.Localize(cfg)
+	if msg == "" && err != nil {
+		return key
 	}
-	return fmt.Sprintf(s, args...)
+	return msg
 }
 
 // Has reports whether key exists in English (used by tests).
 func Has(key string) bool {
 	load()
-	_, ok := tables[Default][key]
-	return ok
+	_, err := english.Localize(&goi18n.LocalizeConfig{MessageID: key})
+	var nf *goi18n.MessageNotFoundErr
+	return !errors.As(err, &nf)
 }

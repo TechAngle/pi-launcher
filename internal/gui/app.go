@@ -132,7 +132,7 @@ func (a *App) applyTheme() {
 	st, pal, fonts, err := makeStyle(a.settings)
 	a.pal, a.fonts = pal, fonts
 	if err != nil {
-		a.noticeLocked(T("notice.fontError", err.Error()), true)
+		a.noticeLocked(T("notice.fontError", Args{"Error": err.Error()}), true)
 	}
 	a.wnd.SetStyle(st)
 }
@@ -155,7 +155,7 @@ func (a *App) startup() {
 		a.mu.Unlock()
 		a.wnd.Changed()
 	} else {
-		a.setNotice(T("notice.versionListError", err.Error()), true)
+		a.setNotice(T("notice.versionListError", Args{"Error": err.Error()}), true)
 	}
 	// "check for updates" instances
 	for _, in := range instance.List() {
@@ -167,7 +167,7 @@ func (a *App) startup() {
 			a.mu.Lock()
 			a.packUpdates[in.Dir()] = f
 			a.mu.Unlock()
-			a.setNotice(T("notice.packUpdate", in.Name, f.Name), false)
+			a.setNotice(T("notice.packUpdate", Args{"Instance": in.Name, "Version": f.Name}), false)
 		}
 	}
 }
@@ -243,14 +243,14 @@ func (a *App) startTask(title string, fn func(ctx context.Context, rep func(stag
 		if err != nil {
 			if ctx.Err() != nil && strings.Contains(err.Error(), "context canceled") {
 				slog.Info("task cancelled", "task", title, "took", took)
-				a.showNotice(T("task.cancelled", title), true)
+				a.showNotice(T("task.cancelled", Args{"Task": title}), true)
 			} else {
 				slog.Error("task failed", "task", title, "err", err, "took", took)
-				a.showNotice(T("task.failed", title, err.Error()), true)
+				a.showNotice(T("task.failed", Args{"Task": title, "Error": err.Error()}), true)
 			}
 		} else {
 			slog.Info("task finished", "task", title, "took", took)
-			a.showNotice(T("task.done", title), false)
+			a.showNotice(T("task.done", Args{"Task": title}), false)
 		}
 		if after != nil {
 			after(err)
@@ -410,7 +410,7 @@ func (a *App) statusBar(w *nucular.Window, h int) {
 		w.Row(h).Static(0, 220, 80)
 		text := active.title + " — " + active.stage
 		if n := countActive(a.tasks); n > 1 {
-			text = T("status.tasks", n, text)
+			text = T("status.tasks", Args{"Count": n, "Task": text})
 		}
 		w.Label(text, "LC")
 		cur, max := active.done, active.total
@@ -431,7 +431,7 @@ func (a *App) statusBar(w *nucular.Window, h int) {
 		}
 		w.LabelColored(a.notice, "LC", col)
 	} else {
-		w.LabelColored(T("status.idle", launcher.Name, launcher.Version, config.Root()), "LC", a.pal.Dim)
+		w.LabelColored(T("status.idle", Args{"Name": launcher.Name, "Version": launcher.Version, "Folder": config.Root()}), "LC", a.pal.Dim)
 	}
 }
 

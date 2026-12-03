@@ -51,7 +51,7 @@ func (g *groupsState) find(id string) *config.Group {
 
 func (a *App) saveGroups() {
 	if err := config.SaveGroups(a.groups.list); err != nil {
-		a.noticeLocked(T("groups.saveError", err.Error()), true)
+		a.noticeLocked(T("groups.saveError", Args{"Error": err.Error()}), true)
 		return
 	}
 	slog.Debug("groups saved", "count", len(a.groups.list))
@@ -279,7 +279,7 @@ func (a *App) groupEditor(w *nucular.Window) {
 	}
 	if del >= 0 {
 		gr := g.list[del]
-		a.askConfirm(T("groups.deleteTitle"), T("groups.deleteConfirm", gr.Name), func() {
+		a.askConfirm(T("groups.deleteTitle"), T("groups.deleteConfirm", Args{"Group": gr.Name}), func() {
 			slog.Info("group deleted", "group", gr.Name)
 			kept := g.list[:0]
 			for _, x := range g.list {
