@@ -16,10 +16,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"pi/internal/applog"
 	"pi/internal/config"
 	"pi/internal/discord"
-	"pi/internal/i18n"
 	"pi/internal/instance"
 	"pi/internal/java"
 	"pi/internal/loaders"
@@ -33,7 +33,7 @@ const Name = "PI Launcher"
 var Version = "0.1.0-dev"
 
 // Reporter is used for progress output.
-type Reporter func(stage string, done, total int)
+type Reporter func(stage *i18n.LocalizeConfig, done, total int)
 
 // Logger receives informational lines.
 type Logger func(string)
@@ -173,14 +173,14 @@ func install(ctx context.Context, in *instance.Instance, rep Reporter, log Logge
 		log = func(string) {}
 	}
 	if rep == nil {
-		rep = func(string, int, int) {}
+		rep = func(*i18n.LocalizeConfig, int, int) {}
 	}
 	m, err := Manifest(ctx)
 	if err != nil && !in.Installed {
 		return fmt.Errorf("cannot fetch version list: %w", err)
 	}
 	d := in.Runtime()
-	rep(i18n.T("stage.preparing", i18n.Args{"Version": in.MCVersion}), 0, 1)
+	rep(&i18n.LocalizeConfig{MessageID: "stage.preparing", TemplateData: map[string]any{"Version": in.MCVersion}}, 0, 1)
 	if err := d.EnsureVanillaJSON(ctx, m, in.MCVersion); err != nil {
 		return err
 	}
@@ -193,7 +193,7 @@ func install(ctx context.Context, in *instance.Instance, rep Reporter, log Logge
 				return err
 			}
 		}
-		rep(i18n.T("task.installing", i18n.Args{"Name": loaders.DisplayName(in.Loader)}), 0, 1)
+		rep(&i18n.LocalizeConfig{MessageID: "task.installing", TemplateData: map[string]any{"Name": loaders.DisplayName(in.Loader)}}, 0, 1)
 		id, err := loaders.Install(ctx, d, m, in.Loader, in.MCVersion, in.LoaderVersion, javaPath, log)
 		if err != nil {
 			return err
@@ -325,6 +325,9 @@ type LaunchOptions struct {
 	OnLine func(string)
 	// Echo copies the output to this writer as well (CLI mode).
 	Echo io.Writer
+	// Presence is the first line of the game's Discord status
+	// ("Playing <instance>" in the user's language); the instance name if empty.
+	Presence string
 }
 
 // Launch installs if necessary and starts the game.
@@ -432,7 +435,7 @@ func launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 	slog.Info("game started", "instance", in.Name, "pid", cmd.Process.Pid, "java", javaPath, "versionId", in.VersionID, "user", user, "maxMemMB", maxMem, "log", logPath)
 	in.LastPlayed = time.Now()
 	in.Save()
-	presenceStart(in, sess)
+	presenceStart(in, sess, opts.Presence)
 	updateLatest(in, logPath)
 
 	readerDone := make(chan struct{})
@@ -523,7 +526,10 @@ func presenceKey(s *Session) string { return s.LogPath }
 
 // presenceStart shows the game on the user's Discord profile (if enabled).
 // It runs asynchronously so a misbehaving Discord client can never block a launch.
-func presenceStart(in *instance.Instance, s *Session) {
+func presenceStart(in *instance.Instance, s *Session, details string) {
+	if details == "" {
+		details = in.Name
+	}
 	cfg := config.Get()
 	if !cfg.DiscordEnabled {
 		return
@@ -534,7 +540,7 @@ func presenceStart(in *instance.Instance, s *Session) {
 	}
 	dc := config.Discord()
 	act := discord.Activity{
-		Details:    i18n.T("presence.playing", i18n.Args{"Instance": in.Name}),
+		Details:    details,
 		State:      state,
 		Start:      s.Started,
 		LargeImage: dc.LargeImage,

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"pi/internal/i18n"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"pi/internal/instance"
 	"pi/internal/loaders"
 	"pi/internal/netx"
@@ -180,7 +180,7 @@ func (m Modrinth) InstallPack(ctx context.Context, in *instance.Instance, f File
 	}
 	defer os.RemoveAll(tmp)
 	packPath := filepath.Join(tmp, "pack.mrpack")
-	rep.do(i18n.T("stage.modpack"), 0, 1)
+	rep.do(&i18n.LocalizeConfig{MessageID: "stage.modpack"}, 0, 1)
 	if err := netx.Download(ctx, netx.Job{URL: f.URL, Path: packPath, SHA1: f.SHA1}); err != nil {
 		return err
 	}
@@ -235,10 +235,10 @@ func InstallMrpack(ctx context.Context, in *instance.Instance, packPath string, 
 		jobs = append(jobs, netx.Job{URL: file.Downloads[0], Path: dest, SHA1: file.Hashes["sha1"], Size: file.FileSize})
 		tracked = append(tracked, instance.ManagedFile{Path: file.Path, Source: instance.SourceModrinth, FromPack: true})
 	}
-	if err := netx.DownloadAll(ctx, jobs, workers, func(d, t int) { rep.do(i18n.T("stage.mods"), d, t) }); err != nil {
+	if err := netx.DownloadAll(ctx, jobs, workers, func(d, t int) { rep.do(&i18n.LocalizeConfig{MessageID: "stage.mods"}, d, t) }); err != nil {
 		return err
 	}
-	rep.do(i18n.T("stage.overrides"), 0, 1)
+	rep.do(&i18n.LocalizeConfig{MessageID: "stage.overrides"}, 0, 1)
 	for _, zf := range zr.File {
 		for _, prefix := range []string{"overrides/", "client-overrides/"} {
 			if !strings.HasPrefix(zf.Name, prefix) || zf.FileInfo().IsDir() {

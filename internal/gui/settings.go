@@ -130,7 +130,7 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 	sel := 0
 	var names []string
 	for i, e := range logs.EditorChoices {
-		names = append(names, logs.EditorLabel(e))
+		names = append(names, editorLabel(e))
 		if e == cfg.Editor {
 			sel = i
 		}
@@ -248,4 +248,20 @@ func validName(n string) error {
 		}
 	}
 	return nil
+}
+
+// editorLabel is the name of an editor choice for "Open logs with".
+func editorLabel(id string) string {
+	switch id {
+	case config.EditorVSCode:
+		return "Visual Studio Code"
+	case config.EditorSublime:
+		return "Sublime Text"
+	case config.EditorNotepad:
+		return T("editor.notepad")
+	case config.EditorCustom:
+		return T("editor.custom")
+	default:
+		return T("editor.system")
+	}
 }

@@ -10,16 +10,16 @@ import (
 	"path/filepath"
 	"strings"
 
-	"pi/internal/i18n"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"pi/internal/netx"
 )
 
 const resourcesURL = "https://resources.download.minecraft.net/"
 
 // Reporter receives human readable progress.
-type Reporter func(stage string, done, total int)
+type Reporter func(stage *i18n.LocalizeConfig, done, total int)
 
-func (r Reporter) report(stage string, done, total int) {
+func (r Reporter) report(stage *i18n.LocalizeConfig, done, total int) {
 	if r != nil {
 		r(stage, done, total)
 	}
@@ -54,7 +54,7 @@ func (d Dirs) Install(ctx context.Context, m *Manifest, id string, workers int, 
 	cur := id
 	for i := 0; cur != "" && i < 8; i++ {
 		if _, err := os.Stat(d.VersionJSON(cur)); err != nil {
-			rep.report(i18n.T("stage.versionInfo", i18n.Args{"Version": cur}), 0, 1)
+			rep.report(&i18n.LocalizeConfig{MessageID: "stage.versionInfo", TemplateData: map[string]any{"Version": cur}}, 0, 1)
 			if err := d.EnsureVanillaJSON(ctx, m, cur); err != nil {
 				return err
 			}
@@ -83,9 +83,9 @@ func (d Dirs) Install(ctx context.Context, m *Manifest, id string, workers int, 
 	for _, l := range v.Libraries {
 		jobs = append(jobs, d.libraryJobs(l)...)
 	}
-	rep.report(i18n.T("stage.libraries"), 0, len(jobs))
+	rep.report(&i18n.LocalizeConfig{MessageID: "stage.libraries"}, 0, len(jobs))
 	if err := netx.DownloadAll(ctx, jobs, workers, func(done, total int) {
-		rep.report(i18n.T("stage.libraries"), done, total)
+		rep.report(&i18n.LocalizeConfig{MessageID: "stage.libraries"}, done, total)
 	}); err != nil {
 		return err
 	}
@@ -182,7 +182,7 @@ func (d Dirs) installAssets(ctx context.Context, v *Version, workers int, rep Re
 		return nil
 	}
 	idxPath := filepath.Join(d.Assets(), "indexes", d.assetIndexID(v)+".json")
-	rep.report(i18n.T("stage.assetIndex"), 0, 1)
+	rep.report(&i18n.LocalizeConfig{MessageID: "stage.assetIndex"}, 0, 1)
 	if err := netx.Download(ctx, netx.Job{URL: v.AssetIndex.URL, Path: idxPath, SHA1: v.AssetIndex.SHA1}); err != nil {
 		return err
 	}
@@ -204,7 +204,7 @@ func (d Dirs) installAssets(ctx context.Context, v *Version, workers int, rep Re
 	}
 	if len(jobs) > 0 {
 		if err := netx.DownloadAll(ctx, jobs, workers, func(done, total int) {
-			rep.report(i18n.T("stage.assets"), done, total)
+			rep.report(&i18n.LocalizeConfig{MessageID: "stage.assets"}, done, total)
 		}); err != nil {
 			return err
 		}

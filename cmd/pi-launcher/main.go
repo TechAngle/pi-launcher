@@ -16,10 +16,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicksnyder/go-i18n/v2/i18n"
+
 	"pi/internal/applog"
 	"pi/internal/config"
 	"pi/internal/gui"
-	"pi/internal/i18n"
 	"pi/internal/instance"
 	"pi/internal/launcher"
 )
@@ -43,13 +44,13 @@ func run() (code int) {
 	if cfg.DebugLog {
 		applog.SetDebug(true)
 	}
-	i18n.Set(cfg.Language)
+	bundle := translations()
 	if hasFlag(args, "--run-full") || hasFlag(args, "--scan-java") || hasFlag(args, "--list") || hasFlag(args, "--help") || hasFlag(args, "-h") {
 		attachConsole()
-		return cli(args)
+		return cli(args, i18n.NewLocalizer(bundle, append([]string{cfg.Language}, gui.SystemLanguages()...)...))
 	}
 	startProfiler()
-	gui.Run()
+	gui.Run(bundle)
 	return 0
 }
 
@@ -80,7 +81,7 @@ Usage:
   --username       Offline player name (defaults to the active account).
 `
 
-func cli(args []string) int {
+func cli(args []string, loc *i18n.Localizer) int {
 	if hasFlag(args, "--help") || hasFlag(args, "-h") {
 		fmt.Printf(usage, launcher.Version)
 		return 0
@@ -158,7 +159,8 @@ func cli(args []string) int {
 
 	lastStage := ""
 	lastPrint := time.Time{}
-	rep := func(stage string, done, total int) {
+	rep := func(msg *i18n.LocalizeConfig, done, total int) {
+		stage, _ := loc.Localize(msg)
 		if stage != lastStage || time.Since(lastPrint) > time.Second || done == total {
 			if total > 1 {
 				fmt.Printf("\r[PI] %s %d/%d   ", stage, done, total)
@@ -171,7 +173,11 @@ func cli(args []string) int {
 			lastStage, lastPrint = stage, time.Now()
 		}
 	}
-	sess, err := launcher.Launch(ctx, in, launcher.LaunchOptions{Username: user, Echo: os.Stdout}, rep, func(s string) { fmt.Println("[PI]", s) })
+	sess, err := launcher.Launch(ctx, in, launcher.LaunchOptions{
+		Username: user,
+		Echo:     os.Stdout,
+		Presence: loc.MustLocalize(&i18n.LocalizeConfig{MessageID: "presence.playing", TemplateData: map[string]any{"Instance": in.Name}}),
+	}, rep, func(s string) { fmt.Println("[PI]", s) })
 	fmt.Println()
 	if err != nil {
 		slog.Error("cli: launch failed", "instance", in.Name, "err", err)

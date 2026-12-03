@@ -73,7 +73,7 @@ Game output is read as UTF-8: the launcher starts Java with `-Dstdout.encoding=U
 
 The interface is available in English, Ukrainian, Spanish and French. By default the launcher follows the Windows display language (falling back to English). To pick one yourself, use **Settings → Appearance → Language**; the choice is saved as `language` in `settings.json` and applies right away.
 
-Translations use [go-i18n](https://github.com/nicksnyder/go-i18n). The texts live in [internal/i18n/locales](internal/i18n/locales), one YAML message file per language (`en.yaml`, `uk.yaml`, `es.yaml`, `fr.yaml`), and are embedded in the exe. Keys are nested and the code looks them up joined with dots, for example `tab.settings`. Values are templates: keep every `{{.Name}}` field, in any order. Counted messages have one entry per [plural form](https://cldr.unicode.org/index/cldr-spec/plural-rules) of the language, for example:
+Translations use [go-i18n](https://github.com/nicksnyder/go-i18n). The texts live in [cmd/pi-launcher/locales](cmd/pi-launcher/locales), one YAML message file per language (`en.yaml`, `uk.yaml`, `es.yaml`, `fr.yaml`), and are embedded in the exe. Keys are nested and the code looks them up joined with dots, for example `tab.settings`. Values are templates: keep every `{{.Name}}` field, in any order. Counted messages have one entry per [plural form](https://cldr.unicode.org/index/cldr-spec/plural-rules) of the language, for example:
 
 ```yaml
 browse:
@@ -86,7 +86,7 @@ browse:
 
 A message missing from a translation falls back to English.
 
-To add a language, copy `en.yaml` to `<code>.yaml` (an ISO 639-1 code such as `de`), translate the values and set `language.name` to the language's own name. `go test ./internal/i18n/` checks that every file has the same messages, fields and plural forms as English, and that every message used in the code exists and gets exactly the fields it uses.
+To add a language, copy `en.yaml` to `<code>.yaml` (an ISO 639-1 code such as `de`), translate the values and set `language.name` to the language's own name. `go test ./cmd/pi-launcher/` checks that every file has the same messages, fields and plural forms as English, and that every message used in the code exists and gets exactly the fields it uses.
 
 ## Building
 

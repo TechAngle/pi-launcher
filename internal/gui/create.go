@@ -203,6 +203,6 @@ func (a *App) createInstance() {
 	a.tab = tabInstances
 	c.nameEdited = false
 	a.startTask(T("task.installing", Args{"Name": in.Name}), func(ctx context.Context, rep func(string, int, int)) error {
-		return launcher.Install(ctx, in, rep, nil)
+		return launcher.Install(ctx, in, stages(rep), nil)
 	}, nil)
 }
