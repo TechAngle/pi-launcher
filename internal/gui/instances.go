@@ -215,7 +215,7 @@ func (a *App) play(in *instance.Instance) {
 	}
 	user := a.settings.Username()
 	a.startTask(T("task.launching", Args{"Instance": in.Name}), func(ctx context.Context, rep func(string, int, int)) error {
-		sess, err := launcher.Launch(ctx, in, launcher.LaunchOptions{Username: user, OnLine: func(string) {}, Presence: T("presence.playing", Args{"Instance": in.Name})}, stages(rep), nil)
+		sess, err := launcher.Launch(ctx, in, launcher.LaunchOptions{Username: user, OnLine: func(string) {}, Presence: T("presence.playing", Args{"Instance": in.Name}), Text: localize}, stages(rep), nil)
 		if err != nil {
 			return err
 		}

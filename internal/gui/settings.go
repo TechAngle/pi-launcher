@@ -155,6 +155,13 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 	if w.CheckboxText(T("set.discordShow"), &cfg.DiscordEnabled) {
 		changed = true
 	}
+	w.Row(28).Static(130, 0)
+	w.Spacing(1)
+	showNames := !cfg.DiscordHideNames
+	if w.CheckboxText(T("set.discordNames"), &showNames) {
+		cfg.DiscordHideNames = !showNames
+		changed = true
+	}
 	w.Row(28).Static(130, 0, 120)
 	w.LabelColored(T("set.configFile"), "LC", a.pal.Dim)
 	w.LabelColored(config.DiscordINIPath(), "LC", a.pal.Dim)

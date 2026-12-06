@@ -21,7 +21,6 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"pi/internal/applog"
 	"pi/internal/config"
-	"pi/internal/discord"
 	"pi/internal/instance"
 	"pi/internal/java"
 	"pi/internal/loaders"
@@ -307,6 +306,8 @@ type Session struct {
 	done    chan struct{}
 	exitErr error
 	onLine  func(string)
+
+	presence *gamePresence
 }
 
 // maxSessionLines bounds the output kept in memory per game; the complete
@@ -394,6 +395,9 @@ type LaunchOptions struct {
 	// Presence is the first line of the game's Discord status
 	// ("Playing <instance>" in the user's language); the instance name if empty.
 	Presence string
+	// Text translates the rest of the Discord status (what the player is
+	// doing, the modpack button). Without it the status shows the version.
+	Text func(*i18n.LocalizeConfig) string
 }
 
 // Launch installs if necessary and starts the game.
@@ -520,7 +524,7 @@ func launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 	slog.Info("game started", "instance", in.Name, "pid", cmd.Process.Pid, "java", javaPath, "versionId", in.VersionID, "user", user, "maxMemMB", maxMem, "log", logPath)
 	in.LastPlayed = time.Now()
 	in.Save()
-	presenceStart(in, sess, opts.Presence)
+	presenceStart(in, sess, opts)
 	updateLatest(in, logPath)
 
 	readerDone := make(chan struct{})
@@ -529,7 +533,9 @@ func launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 		sc := bufio.NewScanner(pr)
 		sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
 		for sc.Scan() {
-			writeLine(fixEncoding(sc.Text()))
+			l := fixEncoding(sc.Text())
+			writeLine(l)
+			sess.presence.line(l)
 		}
 		io.Copy(io.Discard, pr)
 	}()
@@ -551,7 +557,7 @@ func launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 		}
 		slog.Log(context.Background(), level, "game exited", "instance", in.Name, "code", code, "played", time.Since(sess.Started).Round(time.Second), "log", logPath)
 		logFile.Close()
-		presenceStop(sess)
+		sess.presence.stop()
 		sess.mu.Lock()
 		sess.exitErr = err
 		sess.mu.Unlock()
@@ -618,37 +624,4 @@ func pruneLogs(dir string, keep int) {
 	for _, n := range logs[:len(logs)-keep] {
 		os.Remove(filepath.Join(dir, n))
 	}
-}
-
-func presenceKey(s *Session) string { return s.LogPath }
-
-// presenceStart shows the game on the user's Discord profile (if enabled).
-// It runs asynchronously so a misbehaving Discord client can never block a launch.
-func presenceStart(in *instance.Instance, s *Session, details string) {
-	if details == "" {
-		details = in.Name
-	}
-	cfg := config.Get()
-	if !cfg.DiscordEnabled {
-		return
-	}
-	state := "Minecraft " + in.MCVersion
-	if l := in.LoaderLabel(); l != "Vanilla" {
-		state += " · " + l
-	}
-	dc := config.Discord()
-	act := discord.Activity{
-		Details:    details,
-		State:      state,
-		Start:      s.Started,
-		LargeImage: dc.LargeImage,
-		LargeText:  Name + " " + Version,
-	}
-	go discord.Default.Set(dc.ClientID, presenceKey(s), act)
-}
-
-func presenceStop(s *Session) {
-	// always drop the entry (presence may have been disabled meanwhile); with
-	// nothing left to show the manager just disconnects
-	go discord.Default.Remove(config.Discord().ClientID, presenceKey(s))
 }

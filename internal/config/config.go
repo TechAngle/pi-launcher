@@ -78,6 +78,8 @@ type Settings struct {
 	// Discord Rich Presence on/off. The Application ID and image live in
 	// discord_config.ini (see Discord).
 	DiscordEnabled bool `json:"discordEnabled"`
+	// DiscordHideNames leaves world and server names out of the status.
+	DiscordHideNames bool `json:"discordHideNames,omitempty"`
 
 	Editor       string `json:"editor"`
 	CustomEditor string `json:"customEditor"`

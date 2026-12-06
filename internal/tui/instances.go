@@ -192,7 +192,7 @@ func (m *model) play(in *instance.Instance) {
 	send := m.send
 	var sess *launcher.Session
 	m.startTask(T("task.launching", Args{"Instance": in.Name}), func(ctx context.Context, rep func(*i18n.LocalizeConfig, int, int)) error {
-		s, err := launcher.Launch(ctx, in, launcher.LaunchOptions{Username: user, OnLine: func(string) {}, Presence: presence}, rep, nil)
+		s, err := launcher.Launch(ctx, in, launcher.LaunchOptions{Username: user, OnLine: func(string) {}, Presence: presence, Text: localize}, rep, nil)
 		if err != nil {
 			return err
 		}

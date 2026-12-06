@@ -193,6 +193,7 @@ func cli(args []string, loc *i18n.Localizer) int {
 		Username: user,
 		Echo:     os.Stdout,
 		Presence: loc.MustLocalize(&i18n.LocalizeConfig{MessageID: "presence.playing", TemplateData: map[string]any{"Instance": in.Name}}),
+		Text:     func(c *i18n.LocalizeConfig) string { s, _ := loc.Localize(c); return s },
 	}, rep, func(s string) { fmt.Println("[PI]", s) })
 	fmt.Println()
 	if err != nil {

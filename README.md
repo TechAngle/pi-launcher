@@ -76,19 +76,40 @@ Switch screens with **Tab** / **Shift+Tab** or the digits **1–5**. The bottom 
 | 2 New instance | Name, format, Minecraft version (a filterable list; **Ctrl+S** shows snapshots), loader and loader version, then **Create & install** |
 | 3 Modrinth | **/** to search modpacks, **Enter** to choose a version and install it, **f** for the instance format |
 | 4 Usernames | **Enter** use, **a** add, **r** random name, **d** remove; shows who has a skin or cape |
-| 5 Settings | Language, max memory, parallel downloads, Discord status, downloading Java when needed; on the last row **←→** chooses a Java version and **Enter** downloads it |
+| 5 Settings | Language, max memory, parallel downloads, Discord status and world/server names, downloading Java when needed; on the last row **←→** chooses a Java version and **Enter** downloads it |
 
 Downloads run one at a time, with a progress bar in the status line. **Ctrl+X** cancels a download. **q** (or **Ctrl+C**) quits; while games are still running it asks first, and the games keep running after the launcher closes. Everything else (themes, fonts, choosing a Java, CurseForge, mods, groups, skins) is set in the window version.
 
 ## Discord Rich Presence
 
-As soon as the launcher window opens, your Discord profile shows **In the launcher** along with what you're doing, such as "Browsing Modrinth modpacks".
+Your Discord profile follows what you do.
 
-While a game runs, the status switches to the instance name, Minecraft version, loader and play time. When the game closes, it goes back to the launcher status. Game status also works for `--run-full`.
+**In the launcher** (window or terminal version), the status shows **In the launcher** and, under it:
 
-Discord limits how often a status can change, so tab switches show up within a few seconds. If Discord starts after the launcher, the launcher connects within about 15 seconds.
+- the running download or install with its progress, such as "Installing Fabric 1.20.1 (40%)",
+- the modpack you have selected on the Modrinth or CurseForge tab ("Looking at Better MC"),
+- otherwise the tab or screen you're on, such as "Browsing Modrinth modpacks".
 
-It is on by default and uses the built-in PI Launcher Discord application. In **Settings → Discord Rich Presence** you can turn it off, or press **Test** to check that it works.
+**While a game runs**, it shows **Playing <instance>**, the play time and what you're doing in the game, read from the game's log:
+
+| In the game | Status |
+| --- | --- |
+| starting up | Loading the game |
+| title screen and menus | In the main menu |
+| a singleplayer world | Singleplayer: <world name> |
+| a server | Playing on <server address> |
+
+- The picture's tooltip shows the Minecraft version and loader.
+- Modpack instances from Modrinth (and CurseForge, if an API key is set) show the modpack's own picture, with the launcher's in the corner, and a **View the modpack** button that links to its page. Discord shows buttons only to other people, not on your own profile.
+- Server addresses that are IP addresses, or LAN and local servers, are never shown, only "Playing multiplayer". Turn off **Show the world or server name while playing** to hide world and server names entirely.
+- The game doesn't log leaving a server on your own, so the server stays in the status until you join another world or server or close the game. Being kicked is logged and switches back to "In the main menu".
+- Chat messages are ignored, so nobody can change your status by typing in chat.
+
+When the game closes, the status goes back to the launcher one. Game status also works for `--run-full`.
+
+Discord limits how often a status can change, so changes show up within a few seconds. If Discord starts after the launcher, the launcher connects within about 15 seconds.
+
+It is on by default and uses the built-in PI Launcher Discord application. In **Settings → Discord Rich Presence** you can turn it off, turn world and server names off, or press **Test** to check that it works. The terminal version has the same two switches on its Settings screen.
 
 The Application ID and the image are not in the settings window. They live in `<data>/discord_config.ini`, which is created on first start. **Edit file** in Settings opens it:
 

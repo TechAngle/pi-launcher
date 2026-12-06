@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -58,6 +59,10 @@ type model struct {
 	browse  browseState
 	players playersState
 	set     settingsState
+
+	// presence is the second line of the launcher's Discord status, set on
+	// the UI goroutine and read by launcher.LauncherPresence
+	presence atomic.Pointer[string]
 }
 
 type task struct {
@@ -111,7 +116,9 @@ func Run(b *i18n.Bundle, sys func() []string) error {
 	m.reloadInstances()
 	p := tea.NewProgram(m, tea.WithAltScreen())
 	m.send = p.Send
+	m.updatePresence()
 	go m.startup()
+	go launcher.LauncherPresence(func() (string, string) { return T("presence.inLauncher"), *m.presence.Load() })
 	slog.Info("tui started")
 	_, err := p.Run()
 	slog.Info("tui closed", "err", err)
@@ -131,6 +138,25 @@ func (m *model) startup() {
 		m.send(noticeMsg{T("notice.versionListError", Args{"Error": err.Error()}), true})
 	}
 	launcher.Javas(context.Background()) // warms the Java cache for the first launch
+}
+
+// screenPresence holds the translation keys of the launcher's Discord status.
+var screenPresence = [scrCount]string{"presence.instances", "presence.create", "presence.modrinth", "presence.players", "presence.settings"}
+
+// updatePresence works out the launcher's Discord status: the running
+// download (in 10% steps), the modpack picked on the Modrinth screen, or
+// else the screen.
+func (m *model) updatePresence() {
+	s := T(screenPresence[m.scr])
+	switch {
+	case m.task != nil && m.task.total > 1:
+		s = T("presence.task", Args{"Task": m.task.title, "Percent": m.task.done * 10 / m.task.total * 10})
+	case m.task != nil:
+		s = m.task.title
+	case m.scr == scrModrinth && m.browse.sel < len(m.browse.results):
+		s = T("presence.viewing", Args{"Project": m.browse.results[m.browse.sel].Title})
+	}
+	m.presence.Store(&s)
 }
 
 func tick() tea.Cmd {
@@ -214,6 +240,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.log != nil {
 			m.log.refresh()
 		}
+		m.updatePresence()
 		return m, tick()
 	case progressMsg:
 		if m.task != nil {
