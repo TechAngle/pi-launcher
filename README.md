@@ -24,6 +24,7 @@ An offline-first Minecraft launcher for Windows, written in Go with the [nucular
   - Prism, PolyMC, TLauncher and ATLauncher Java folders, plus `~/.jdks`, Scoop and SDKMAN
 
   Each candidate is probed (`-XShowSettings:properties`) and duplicates are merged by `java.home`. Every Minecraft version automatically gets the Java major version it needs. You can override this globally or per instance.
+- **Skins and capes, offline.** Every player name can have its own skin (classic or slim) and cape on the **Skins** tab, which shows the front and back. Each instance turns them on or off in its settings (**Use the launcher's skins**; on by default). See [Skins](#skins).
 - **Logs.** Every launch writes `<data>/logs/<instance>/<timestamp>.log`. The built-in viewer has:
   - colouring by level (debug/info/warn/error, stack traces, launcher lines)
   - a filter box and per-level toggles
@@ -32,6 +33,20 @@ An offline-first Minecraft launcher for Windows, written in Go with the [nucular
   - a memory cap: each window keeps at most the last 50,000 lines, and a running game keeps its last 20,000 lines in memory. The log file always has everything.
 
   **Open in editor** uses VS Code, Sublime Text, Notepad, the system default or a custom program (set this in Settings).
+
+
+## Skins
+
+The **Skins** tab gives each offline player name a skin and a cape. Pick a PNG with **Browse…** (or paste its path), then **Use as skin** or **Use as cape**; choose the **Classic (Steve)** or **Slim (Alex)** model. Skins must be 64×64 or 64×32 pixels; capes 64×32 (or 22×17, or a larger 2:1 image). They are stored in `<data>/skins/<name>/`.
+
+It is local-first: nothing is uploaded and no account or internet is needed.
+
+- When an instance with skins turned on starts and the player has a skin or cape, the launcher runs a small skin server on `127.0.0.1` (a random port) and starts the game with [authlib-injector](https://github.com/yushijinhun/authlib-injector) as a Java agent pointed at it, so the game asks the launcher, not Mojang, for the player's textures. The textures are signed with a key made for that run.
+- authlib-injector is bundled in the exe (see [internal/skins/agent](internal/skins/agent) for the version, checksum and licence) and written to `<data>/skins/authlib-injector.jar` when needed.
+- Players keep the vanilla offline UUID, so worlds and player data are the same with skins on or off.
+- Only you see your skin. Other players see the default skin unless their launcher serves it.
+- Turn skins off for an instance with **Instance settings → Skins**. Then the game starts exactly as before, with no agent.
+- The launch log shows `[PI] Skins: on`, `off for this instance`, or `none set for <name>`.
 
 ## Discord Rich Presence
 

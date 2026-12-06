@@ -67,6 +67,8 @@ type Instance struct {
 	JavaPath    string `json:"javaPath,omitempty"`
 	MaxMemoryMB int    `json:"maxMemoryMB,omitempty"`
 	JVMArgs     string `json:"jvmArgs,omitempty"`
+	// NoSkins turns the launcher's skins off for this instance.
+	NoSkins bool `json:"noSkins,omitempty"`
 
 	Files []ManagedFile `json:"files,omitempty"`
 

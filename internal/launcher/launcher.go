@@ -5,6 +5,8 @@ package launcher
 import (
 	"bufio"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -24,6 +26,7 @@ import (
 	"pi/internal/java"
 	"pi/internal/loaders"
 	"pi/internal/mojang"
+	"pi/internal/skins"
 )
 
 const Name = "PI Launcher"
@@ -372,8 +375,26 @@ func launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 	// print the game output as UTF-8 so non-Latin text (Cyrillic etc.) survives;
 	// put first so the user's own arguments can still override it
 	jvmArgs = append([]string{"-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Dsun.stdout.encoding=UTF-8", "-Dsun.stderr.encoding=UTF-8"}, jvmArgs...)
+	userType, token := "", ""
+	skinNote := "off for this instance"
+	if !in.NoSkins {
+		skinNote = "none set for " + user
+		if skins.Has(user) {
+			if args, err := skins.JVMArgs(); err != nil {
+				skinNote = "unavailable: " + err.Error()
+				log("warning: skins are off for this start: " + err.Error())
+				slog.Warn("skins unavailable, launching without", "instance", in.Name, "err", err)
+			} else {
+				skinNote = "on"
+				jvmArgs = append(args, jvmArgs...)
+				userType, token = "mojang", randomToken()
+			}
+		}
+	}
 	d := in.Runtime()
 	cmdSpec, err := d.BuildCommand(mojang.LaunchOptions{
+		UserType:        userType,
+		AccessToken:     token,
 		VersionID:       in.VersionID,
 		GameDir:         in.GameDir(),
 		NativesDir:      in.NativesDir(),
@@ -414,6 +435,7 @@ func launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 		fmt.Sprintf("[PI] Instance: %s (%s, %s %s)", in.Name, in.Format, in.MCVersion, in.LoaderLabel()),
 		fmt.Sprintf("[PI] Java: %s (needs %d)", javaPath, cmdSpec.JavaMajor),
 		fmt.Sprintf("[PI] Player: %s (offline)", user),
+		"[PI] Skins: " + skinNote,
 		"[PI] Game dir: " + in.GameDir(),
 		"[PI] Command: " + redactCmd(javaPath, cmdSpec.Args),
 		"",
@@ -484,9 +506,22 @@ func redactCmd(java string, args []string) string {
 			i++
 			continue
 		}
+		if a == "--accessToken" && i+1 < len(args) {
+			out = append(out, a, "<token>")
+			i++
+			continue
+		}
 		out = append(out, quote(a))
 	}
 	return strings.Join(out, " ")
+}
+
+// randomToken is the access token of a game that takes its skins from the
+// launcher; the skin server accepts any.
+func randomToken() string {
+	b := make([]byte, 16)
+	rand.Read(b)
+	return hex.EncodeToString(b)
 }
 
 func quote(s string) string {

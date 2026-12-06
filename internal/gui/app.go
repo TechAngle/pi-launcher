@@ -31,6 +31,7 @@ const (
 	tabModrinth
 	tabCurseForge
 	tabMods
+	tabSkins
 	tabJava
 	tabLogs
 	tabSettings
@@ -38,7 +39,7 @@ const (
 )
 
 // tabKeys are the translation keys of the tab names.
-var tabKeys = [tabCount]string{"tab.instances", "tab.create", "tab.modrinth", "tab.curseforge", "tab.mods", "tab.java", "tab.logs", "tab.settings"}
+var tabKeys = [tabCount]string{"tab.instances", "tab.create", "tab.modrinth", "tab.curseforge", "tab.mods", "tab.skins", "tab.java", "tab.logs", "tab.settings"}
 
 type task struct {
 	id       int
@@ -79,6 +80,7 @@ type App struct {
 	browse      [2]*browseState
 	mods        modsState
 	javaTab     javaState
+	skinTab     skinState
 	logsTab     logsState
 	setTab      settingsState
 	groups      groupsState
@@ -321,6 +323,8 @@ func (a *App) update(w *nucular.Window) {
 			a.browseTab(cw, a.browse[1])
 		case tabMods:
 			a.modsTab(cw)
+		case tabSkins:
+			a.skinsTab(cw)
 		case tabJava:
 			a.javaTabUI(cw)
 		case tabLogs:
