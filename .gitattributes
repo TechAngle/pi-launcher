@@ -3,3 +3,4 @@
 go.mod text eol=lf
 go.sum text eol=lf
 *.s text eol=lf
+*.jar binary

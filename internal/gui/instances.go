@@ -190,6 +190,13 @@ func (a *App) instanceDetails(w *nucular.Window, in *instance.Instance) {
 			in.Save()
 		}
 	}
+	w.Row(28).Static(130, 0)
+	w.LabelColored(T("inst.skins"), "LC", a.pal.Dim)
+	on := !in.NoSkins
+	if w.CheckboxText(T("inst.skinsOn"), &on) {
+		in.NoSkins = !on
+		in.Save()
+	}
 }
 
 func folderName(in *instance.Instance) string {

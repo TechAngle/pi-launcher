@@ -31,6 +31,9 @@ type LaunchOptions struct {
 	Height          int
 	LauncherName    string
 	LauncherVersion string
+	// UserType and AccessToken default to an offline ("legacy", "0") session.
+	UserType    string
+	AccessToken string
 }
 
 // Command is a prepared java invocation (without the java executable itself).
@@ -92,6 +95,12 @@ func (d Dirs) BuildCommand(o LaunchOptions) (*Command, error) {
 	}
 
 	uuid := OfflineUUID(o.Username)
+	if o.UserType == "" {
+		o.UserType = "legacy"
+	}
+	if o.AccessToken == "" {
+		o.AccessToken = "0"
+	}
 	vars := map[string]string{
 		"auth_player_name":    o.Username,
 		"version_name":        o.VersionID,
@@ -100,11 +109,11 @@ func (d Dirs) BuildCommand(o LaunchOptions) (*Command, error) {
 		"game_assets":         assetsRoot,
 		"assets_index_name":   d.assetIndexID(v),
 		"auth_uuid":           strings.ReplaceAll(uuid, "-", ""),
-		"auth_access_token":   "0",
-		"auth_session":        "0",
+		"auth_access_token":   o.AccessToken,
+		"auth_session":        o.AccessToken,
 		"auth_xuid":           "0",
 		"clientid":            "0",
-		"user_type":           "legacy",
+		"user_type":           o.UserType,
 		"user_properties":     "{}",
 		"version_type":        v.Type,
 		"natives_directory":   o.NativesDir,
