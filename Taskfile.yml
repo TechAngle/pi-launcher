@@ -20,14 +20,16 @@ tasks:
     cmds: [task: build]
 
   build:
-    desc: Build pi-launcher.exe
+    desc: Build pi-launcher.exe (window) and pi-launcher-tui.exe (terminal)
     sources: ['**/*.go', go.mod, go.sum]
-    generates: [pi-launcher.exe]
+    generates: [pi-launcher.exe, pi-launcher-tui.exe]
     env:
       GOOS: windows
     cmds:
       # -H windowsgui hides the console window for the GUI (CLI mode re-attaches)
       - go build -tags {{.TAGS}} -ldflags "{{.LDFLAGS}} -H windowsgui" -o pi-launcher.exe ./cmd/pi-launcher
+      # the same program as a console application, starting in the terminal interface
+      - go build -tags {{.TAGS}} -ldflags "{{.LDFLAGS}} -X main.startTUI=1" -o pi-launcher-tui.exe ./cmd/pi-launcher
 
   run:
     desc: Build and start the launcher (extra arguments after --, e.g. task run -- --list)
@@ -77,7 +79,8 @@ tasks:
       ZIP: '{{.DIST}}/pi-launcher-{{.VER}}-windows-amd64.zip'
     cmds:
       - go build -trimpath -tags {{.TAGS}} -ldflags "{{.LDFLAGS}} -H windowsgui" -o {{.DIST}}/windows-amd64/pi-launcher.exe ./cmd/pi-launcher
-      - go run ./tools/pack {{.ZIP}} {{.DIST}}/windows-amd64/pi-launcher.exe README.md LICENSE
+      - go build -trimpath -tags {{.TAGS}} -ldflags "{{.LDFLAGS}} -X main.startTUI=1" -o {{.DIST}}/windows-amd64/pi-launcher-tui.exe ./cmd/pi-launcher
+      - go run ./tools/pack {{.ZIP}} {{.DIST}}/windows-amd64/pi-launcher.exe {{.DIST}}/windows-amd64/pi-launcher-tui.exe README.md LICENSE
       - go run ./tools/pack -sums {{.DIST}}/SHA256SUMS.txt {{.ZIP}}
       - echo "release files are in {{.DIST}}/"
 

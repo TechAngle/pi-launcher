@@ -24,6 +24,7 @@ An offline-first Minecraft launcher for Windows, written in Go with the [nucular
   - Prism, PolyMC, TLauncher and ATLauncher Java folders, plus `~/.jdks`, Scoop and SDKMAN
 
   Each candidate is probed (`-XShowSettings:properties`) and duplicates are merged by `java.home`. Every Minecraft version automatically gets the Java major version it needs. You can override this globally or per instance.
+- **Terminal version.** `pi-launcher-tui.exe` (or `pi-launcher.exe --tui`) is the same launcher driven by the keyboard in a terminal: play, stop and repair instances, read live game logs, create instances, install Modrinth modpacks, manage players and the main settings. See [Terminal interface](#terminal-interface).
 - **Skins and capes, offline.** Every player name can have its own skin (classic or slim) and cape on the **Skins** tab, which shows the front and back. Each instance turns them on or off in its settings (**Use the launcher's skins**; on by default). See [Skins](#skins).
 - **Logs.** Every launch writes `<data>/logs/<instance>/<timestamp>.log`. The built-in viewer has:
   - colouring by level (debug/info/warn/error, stack traces, launcher lines)
@@ -47,6 +48,22 @@ It is local-first: nothing is uploaded and no account or internet is needed.
 - Only you see your skin. Other players see the default skin unless their launcher serves it.
 - Turn skins off for an instance with **Instance settings → Skins**. Then the game starts exactly as before, with no agent.
 - The launch log shows `[PI] Skins: on`, `off for this instance`, or `none set for <name>`.
+
+## Terminal interface
+
+`pi-launcher-tui.exe` is a console build of the same program. It opens the launcher in the terminal it was started from (Windows Terminal, PowerShell, cmd) and uses the same data folder, instances, players and settings as the window version, so both can be used side by side. `pi-launcher.exe --tui` does the same in a new console window, and `pi-launcher-tui.exe --gui` opens the window version.
+
+Switch screens with **Tab** / **Shift+Tab** or the digits **1–5**. The bottom line always lists the keys for the current screen.
+
+| Screen | What it does |
+| --- | --- |
+| 1 Instances | List and details. **Enter** play, **s** stop, **r** install / repair, **l** game log (live while the game runs: **/** filter, **f** follow), **o** open the folder, **t** skins on/off, **d** delete, **n** new |
+| 2 New instance | Name, format, Minecraft version (a filterable list; **Ctrl+S** shows snapshots), loader and loader version, then **Create & install** |
+| 3 Modrinth | **/** to search modpacks, **Enter** to choose a version and install it, **f** for the instance format |
+| 4 Usernames | **Enter** use, **a** add, **r** random name, **d** remove; shows who has a skin or cape |
+| 5 Settings | Language, max memory, parallel downloads, Discord status |
+
+Downloads run one at a time, with a progress bar in the status line. **Ctrl+X** cancels a download. **q** (or **Ctrl+C**) quits; while games are still running it asks first, and the games keep running after the launcher closes. Everything else (themes, fonts, Java, CurseForge, mods, groups, skins) is set in the window version.
 
 ## Discord Rich Presence
 
@@ -108,14 +125,14 @@ To add a language, copy `en.yaml` to `<code>.yaml` (an ISO 639-1 code such as `d
 With [Task](https://taskfile.dev) (`task --list` shows everything):
 
 ```powershell
-task build      # pi-launcher.exe
+task build      # pi-launcher.exe and pi-launcher-tui.exe
 task run        # build and start; task run -- --list passes arguments
 task ci         # gofmt check, go vet and all tests
 task release    # dist/: the Windows .zip and SHA256SUMS.txt
 task clean
 ```
 
-Without Task, `.\build.ps1` builds the Windows exe. It runs `go build -tags nucular_shiny -ldflags "-H windowsgui -s -w" -o pi-launcher.exe ./cmd/pi-launcher`.
+Without Task, `.\build.ps1` builds both exes. It runs `go build -tags nucular_shiny -ldflags "-H windowsgui -s -w" -o pi-launcher.exe ./cmd/pi-launcher`, then the same build without `-H windowsgui` and with `-X main.startTUI=1` for `pi-launcher-tui.exe`.
 
 PI Launcher currently builds for Windows only. The code for other systems (`*_other.go`, `*_unix.go`) is kept; building for them stops at `cmd/pi-launcher/unsupported.go`, and deleting that file brings them back.
 
@@ -123,7 +140,7 @@ The version shown in the launcher comes from `git describe`: a `v1.2.3` tag give
 
 - `-tags nucular_shiny` selects nucular's software renderer. The default Gio backend keeps every glyph as a separate GPU texture for each text colour and used about 200 MB. The software renderer uses about 70–90 MB. Building without the tag still works; it just uses more memory.
 - nucular comes from `third_party/nucular`, a copy with a crash fix (see `PI_LAUNCHER_PATCHES.md` there).
-- `-H windowsgui` hides the console for the GUI. CLI mode re-attaches to the console it was started from.
+- `-H windowsgui` hides the console for the GUI. CLI mode re-attaches to the console it was started from. The terminal interface needs a console of its own, hence the second build; `-X main.startTUI=1` makes it start in the terminal interface.
 
 To look at memory use, start the launcher with `PI_PPROF=127.0.0.1:6060` and open `http://127.0.0.1:6060/debug/pprof/`. Nothing listens unless the variable is set.
 
@@ -161,7 +178,7 @@ At startup PI Launcher asks GitHub for the latest release of `TechAngle/pi-launc
 
 ## Launcher log
 
-The launcher writes what it does to `<data>PILauncher.log`, using Go's `log/slog` text format. This is separate from the game logs in `<data>ogs`. It records:
+The launcher writes what it does to `<data>\PILauncher.log`, using Go's `log/slog` text format. This is separate from the game logs in `<data>\logs`. It records:
 
 - start and exit, with version, arguments and data folder,
 - background tasks: start, finish or failure, and how long they took,
