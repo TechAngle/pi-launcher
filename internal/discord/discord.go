@@ -32,15 +32,26 @@ type Activity struct {
 	Start      time.Time
 	LargeImage string // asset key uploaded to the Discord application, or an https URL
 	LargeText  string
+	SmallImage string // the round badge on the big picture's corner
+	SmallText  string
+	// Buttons are links under the status (Discord shows at most two, and
+	// only to others, not on your own profile).
+	Buttons [2]Button
+}
+
+// Button is a link button; an empty one is left out.
+type Button struct {
+	Label string // up to 32 characters
+	URL   string
 }
 
 func (a *Activity) payload() map[string]any {
 	act := map[string]any{}
 	if a.Details != "" {
-		act["details"] = a.Details
+		act["details"] = clip(a.Details, 128)
 	}
 	if a.State != "" {
-		act["state"] = a.State
+		act["state"] = clip(a.State, 128)
 	}
 	if !a.Start.IsZero() {
 		act["timestamps"] = map[string]any{"start": a.Start.Unix()}
@@ -48,11 +59,35 @@ func (a *Activity) payload() map[string]any {
 	if a.LargeImage != "" {
 		assets := map[string]any{"large_image": a.LargeImage}
 		if a.LargeText != "" {
-			assets["large_text"] = a.LargeText
+			assets["large_text"] = clip(a.LargeText, 128)
+		}
+		if a.SmallImage != "" {
+			assets["small_image"] = a.SmallImage
+			if a.SmallText != "" {
+				assets["small_text"] = clip(a.SmallText, 128)
+			}
 		}
 		act["assets"] = assets
 	}
+	var buttons []map[string]string
+	for _, b := range a.Buttons {
+		if b.Label != "" && b.URL != "" {
+			buttons = append(buttons, map[string]string{"label": clip(b.Label, 32), "url": b.URL})
+		}
+	}
+	if buttons != nil {
+		act["buttons"] = buttons
+	}
 	return act
+}
+
+// clip shortens s to at most n characters (Discord rejects longer texts).
+func clip(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n-1]) + "…"
 }
 
 // client is a single IPC connection.

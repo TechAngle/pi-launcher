@@ -30,6 +30,7 @@ const (
 	rowMemory
 	rowDownloads
 	rowDiscord
+	rowDiscordNames
 	rowAutoJava
 	rowJava
 	rowCount
@@ -112,6 +113,8 @@ func (st *settingsState) key(m *model, s string) tea.Cmd {
 		cfg.Downloads = max(1, min(64, cfg.Downloads+delta))
 	case rowDiscord:
 		cfg.DiscordEnabled = !cfg.DiscordEnabled
+	case rowDiscordNames:
+		cfg.DiscordHideNames = !cfg.DiscordHideNames
 	case rowAutoJava:
 		cfg.NoAutoJava = !cfg.NoAutoJava
 	case rowJava:
@@ -175,6 +178,7 @@ func (st *settingsState) view(m *model) string {
 		{T("tui.maxMemory"), fmt.Sprintf("%d MB", cfg.MaxMemoryMB)},
 		{T("tui.parallelDownloads"), fmt.Sprint(cfg.Downloads)},
 		{T("tui.discord"), onOff(cfg.DiscordEnabled)},
+		{T("tui.discordNames"), onOff(!cfg.DiscordHideNames)},
 		{T("tui.autoJava"), onOff(!cfg.NoAutoJava)},
 		{T("java.download"), javaVal},
 	}

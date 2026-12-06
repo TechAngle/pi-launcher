@@ -1,12 +1,6 @@
 package gui
 
-import (
-	"time"
-
-	"pi/internal/config"
-	"pi/internal/discord"
-	"pi/internal/launcher"
-)
+import "pi/internal/launcher"
 
 // tabPresence holds the translation keys of the second line of the Discord
 // status while in the launcher.
@@ -16,46 +10,41 @@ var tabPresence = [tabCount]string{
 	tabModrinth:   "presence.modrinth",
 	tabCurseForge: "presence.curseforge",
 	tabMods:       "presence.mods",
+	tabSkins:      "presence.skins",
 	tabJava:       "presence.java",
 	tabLogs:       "presence.logs",
 	tabSettings:   "presence.settings",
 }
 
-// presenceLoop shows "In the launcher" on Discord from the moment the window
-// opens. Running games (set by the launcher package) take priority over it.
-// Updates are sent at most every 4 seconds because Discord rate-limits them.
+// presenceLoop keeps the launcher's Discord status current.
 func (a *App) presenceLoop() {
-	opened := time.Now()
-	var last discord.Activity
-	lastID, wasOn := "", false
-	lastRetry := time.Now()
-	for {
-		cfg := config.Get()
-		if !cfg.DiscordEnabled {
-			if wasOn {
-				discord.Default.Clear()
-				wasOn, last, lastID = false, discord.Activity{}, ""
+	launcher.LauncherPresence(func() (string, string) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return T("presence.inLauncher"), a.presenceState()
+	})
+}
+
+// presenceState is the second line of the launcher's status: the running
+// download (in steps of 10% so Discord's rate limit isn't hit), the modpack
+// being looked at, or else the tab. Called with mu held.
+func (a *App) presenceState() string {
+	for _, t := range a.tasks {
+		if t.finished.IsZero() {
+			if t.total > 1 {
+				return T("presence.task", Args{"Task": t.title, "Percent": t.done * 10 / t.total * 10})
 			}
-		} else {
-			dc := config.Discord()
-			a.mu.Lock()
-			act := discord.Activity{
-				Details:    T("presence.inLauncher"),
-				State:      T(tabPresence[a.tab]),
-				Start:      opened,
-				LargeImage: dc.LargeImage,
-				LargeText:  launcher.Name + " " + launcher.Version,
-			}
-			a.mu.Unlock()
-			if !wasOn || act != last || dc.ClientID != lastID {
-				discord.Default.SetIdle(dc.ClientID, &act)
-				wasOn, last, lastID = true, act, dc.ClientID
-			} else if time.Since(lastRetry) > 15*time.Second {
-				// Discord may have been started (or restarted) after the launcher
-				discord.Default.Retry(dc.ClientID)
-				lastRetry = time.Now()
-			}
+			return t.title
 		}
-		time.Sleep(4 * time.Second)
 	}
+	if a.tab == tabModrinth || a.tab == tabCurseForge {
+		b := a.browse[0]
+		if a.tab == tabCurseForge {
+			b = a.browse[1]
+		}
+		if b.selected >= 0 && b.selected < len(b.results) {
+			return T("presence.viewing", Args{"Project": b.results[b.selected].Title})
+		}
+	}
+	return T(tabPresence[a.tab])
 }
