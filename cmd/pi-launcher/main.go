@@ -1,6 +1,7 @@
 // PI Launcher (Project Independent Launcher) — an offline-first Minecraft launcher.
 //
-// Without arguments the GUI opens. To start a version without the GUI:
+// Without arguments the GUI opens; --tui opens the terminal interface (the
+// pi-launcher-tui build starts with it). To start a version without either:
 //
 //	pi-launcher --run-full --version <version> [--instance-name [name]] [--username <name>]
 package main
@@ -23,7 +24,12 @@ import (
 	"pi/internal/gui"
 	"pi/internal/instance"
 	"pi/internal/launcher"
+	"pi/internal/tui"
 )
+
+// startTUI is set to "1" in the console build (pi-launcher-tui.exe,
+// -ldflags "-X main.startTUI=1"), which opens the terminal interface by default.
+var startTUI string
 
 func main() {
 	os.Exit(run())
@@ -49,6 +55,14 @@ func run() (code int) {
 		attachConsole()
 		return cli(args, i18n.NewLocalizer(bundle, append([]string{cfg.Language}, gui.SystemLanguages()...)...))
 	}
+	if (startTUI == "1" && !hasFlag(args, "--gui")) || hasFlag(args, "--tui") {
+		ownConsole()
+		if err := tui.Run(bundle, gui.SystemLanguages); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		return 0
+	}
 	startProfiler()
 	gui.Run(bundle)
 	return 0
@@ -67,6 +81,8 @@ const usage = `PI Launcher %s
 
 Usage:
   pi-launcher                                   open the launcher
+  pi-launcher --tui                             open the launcher in a terminal
+  pi-launcher-tui [--gui]                       the console build: terminal by default
   pi-launcher --run-full --version <version> [--instance-name [name]] [--username <name>]
                                                 launch without opening the launcher
   pi-launcher --list                            list instances
