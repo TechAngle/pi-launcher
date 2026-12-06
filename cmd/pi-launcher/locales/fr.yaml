@@ -70,6 +70,7 @@ task:
   updating: "Mise à jour de {{.Name}}"
   checkingMods: "Vérification des mods"
   updatingMods: "Mise à jour des mods"
+  java: "Installation de Java {{.Version}}"
 
 stage:
   preparing: "Préparation de {{.Version}}"
@@ -81,6 +82,7 @@ stage:
   mods: "Téléchargement des mods"
   overrides: "Extraction des fichiers du modpack"
   resolving: "Résolution des fichiers"
+  java: "Téléchargement de Java {{.Version}}"
 
 notice:
   fontError: "Police : {{.Error}} (police intégrée utilisée)"
@@ -225,10 +227,15 @@ java:
   arch: "Arch."
   foundVia: "Trouvé via"
   path: "Chemin"
-  none: "Aucun Java trouvé. Installez par exemple Eclipse Temurin 21 (et 8 / 17 pour les anciennes versions), puis relancez la recherche."
+  none: "Aucun Java trouvé. Téléchargez-en un ci-dessous, ou installez par ex. Eclipse Temurin 21 (et 8 / 17 pour les anciennes versions) puis relancez la recherche."
   add: "Ajouter un exécutable java :"
   notWorking: "Ce n'est pas un java valide : {{.Path}}"
   added: "Java {{.Version}} ajouté"
+  download: "Télécharger Java"
+  autoDownload: "Télécharger le Java dont un jeu a besoin s'il n'est pas installé"
+  downloadHint: "Ce sont les versions de Java que Mojang prépare pour le launcher officiel. Elles vont dans {{.Folder}}, sont trouvées automatiquement et ne servent qu'à PI Launcher. ✓ marque celles déjà téléchargées ; appuyer à nouveau la met à jour."
+  runtimesError: "Impossible de charger la liste de Java : {{.Error}}"
+  major: "Java {{.Version}}"
 
 logs:
   title: "Journaux du jeu"
@@ -446,6 +453,8 @@ tui:
   searchHint: "appuyez sur / et tapez, Entrée recherche"
   typeToFilter: "tapez pour filtrer"
   yesNo: "y oui · n non"
+  autoJava: "Télécharger Java si besoin"
+  javaHint: "Les versions de Java de Mojang, les mêmes que le launcher officiel. ←→ choisit la version, Entrée la télécharge dans {{.Folder}}."
   help:
     common: "Tab/1-5 écrans · q quitter"
     commonTyping: "Tab écrans · Ctrl+C quitter"
@@ -453,7 +462,7 @@ tui:
     create: "↑↓ champ · ←→ changer · Entrée choisir / créer"
     modrinth: "/ rechercher · ↑↓ choisir · Entrée installer · f format · r recharger"
     players: "↑↓ choisir · Entrée utiliser · a ajouter · r aléatoire · d retirer"
-    settings: "↑↓ choisir · ←→ changer"
+    settings: "↑↓ choisir · ←→ changer · Entrée télécharger Java"
     log: "↑↓ PgPréc PgSuiv défiler · f suivre · / filtrer · Échap fermer"
     picker: "tapez pour filtrer · ↑↓ choisir · Entrée valider · Échap retour"
     input: "Entrée OK · Échap annuler"

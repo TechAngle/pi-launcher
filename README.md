@@ -24,6 +24,7 @@ An offline-first Minecraft launcher for Windows, written in Go with the [nucular
   - Prism, PolyMC, TLauncher and ATLauncher Java folders, plus `~/.jdks`, Scoop and SDKMAN
 
   Each candidate is probed (`-XShowSettings:properties`) and duplicates are merged by `java.home`. Every Minecraft version automatically gets the Java major version it needs. You can override this globally or per instance.
+- **Java downloads.** When no installed Java fits a Minecraft version, the launcher downloads the one it needs (8, 16, 17, 21 or 25) before starting the game. These are the same Java builds Mojang's official launcher uses. The **Java** tab can also download any of them by hand. See [Java](#java).
 - **Terminal version.** `pi-launcher-tui.exe` (or `pi-launcher.exe --tui`) is the same launcher driven by the keyboard in a terminal: play, stop and repair instances, read live game logs, create instances, install Modrinth modpacks, manage players and the main settings. See [Terminal interface](#terminal-interface).
 - **Skins and capes, offline.** Every player name can have its own skin (classic or slim) and cape on the **Skins** tab, which shows the front and back. Each instance turns them on or off in its settings (**Use the launcher's skins**; on by default). See [Skins](#skins).
 - **Logs.** Every launch writes `<data>/logs/<instance>/<timestamp>.log`. The built-in viewer has:
@@ -35,6 +36,20 @@ An offline-first Minecraft launcher for Windows, written in Go with the [nucular
 
   **Open in editor** uses VS Code, Sublime Text, Notepad, the system default or a custom program (set this in Settings).
 
+
+## Java
+
+The launcher picks Java for each launch in this order:
+
+1. the instance's own Java setting,
+2. the Java chosen on the **Java** tab,
+3. the best installed Java for the version's major version (found by the scan),
+4. a download of that version, unless **Download the Java a game needs when it isn't installed** is turned off on the **Java** tab,
+5. a newer installed Java, as a last resort.
+
+Downloads come from Mojang's Java runtime index (`piston-meta.mojang.com`), so they are the builds the official launcher uses. Every file is checked against its SHA-1. Each version goes to `<data>/java/<component>/` (for example `java-runtime-delta` for Java 21), shows as **PI Launcher** in the Java list and is used only by this launcher. The status line shows the download's progress, and it can be cancelled. An interrupted download resumes where it stopped. Pressing a version's button again updates it to Mojang's newest build of it.
+
+On Windows on ARM, Java 21 and 25 are native; Java 8, 16 and 17 use the x64 builds.
 
 ## Skins
 
@@ -61,9 +76,9 @@ Switch screens with **Tab** / **Shift+Tab** or the digits **1–5**. The bottom 
 | 2 New instance | Name, format, Minecraft version (a filterable list; **Ctrl+S** shows snapshots), loader and loader version, then **Create & install** |
 | 3 Modrinth | **/** to search modpacks, **Enter** to choose a version and install it, **f** for the instance format |
 | 4 Usernames | **Enter** use, **a** add, **r** random name, **d** remove; shows who has a skin or cape |
-| 5 Settings | Language, max memory, parallel downloads, Discord status |
+| 5 Settings | Language, max memory, parallel downloads, Discord status, downloading Java when needed; on the last row **←→** chooses a Java version and **Enter** downloads it |
 
-Downloads run one at a time, with a progress bar in the status line. **Ctrl+X** cancels a download. **q** (or **Ctrl+C**) quits; while games are still running it asks first, and the games keep running after the launcher closes. Everything else (themes, fonts, Java, CurseForge, mods, groups, skins) is set in the window version.
+Downloads run one at a time, with a progress bar in the status line. **Ctrl+X** cancels a download. **q** (or **Ctrl+C**) quits; while games are still running it asks first, and the games keep running after the launcher closes. Everything else (themes, fonts, choosing a Java, CurseForge, mods, groups, skins) is set in the window version.
 
 ## Discord Rich Presence
 

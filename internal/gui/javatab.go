@@ -15,6 +15,55 @@ type javaState struct {
 	scanning bool
 	loaded   bool
 	custom   *nucular.TextEditor
+
+	// downloadable Java builds
+	runtimes  []java.Runtime
+	rtLoading bool
+	rtErr     error
+}
+
+func (a *App) loadRuntimes() {
+	j := &a.javaTab
+	if j.rtLoading {
+		return
+	}
+	j.rtLoading, j.rtErr = true, nil
+	go func() {
+		list, err := java.Runtimes(context.Background())
+		if list == nil {
+			list = []java.Runtime{} // loaded, even if there is nothing for this computer
+		}
+		a.mu.Lock()
+		j.runtimes, j.rtErr, j.rtLoading = list, err, false
+		a.mu.Unlock()
+		a.wnd.Changed()
+	}()
+}
+
+// installJava downloads Java major (called with mu held).
+func (a *App) installJava(major int) {
+	title := T("task.java", Args{"Version": major})
+	if a.busy(title) {
+		return
+	}
+	a.startTask(title, func(ctx context.Context, rep func(string, int, int)) error {
+		_, err := launcher.InstallJava(ctx, major, stages(rep))
+		return err
+	}, func(err error) {
+		if err == nil {
+			a.loadJavas(false)
+		}
+	})
+}
+
+// hasDownloaded reports whether the launcher downloaded Java major already.
+func (j *javaState) hasDownloaded(major int) bool {
+	for _, in := range j.installs {
+		if in.Source == "PI Launcher" && in.Major == major {
+			return true
+		}
+	}
+	return false
 }
 
 func (a *App) loadJavas(rescan bool) {
@@ -86,6 +135,42 @@ func (a *App) javaTabUI(w *nucular.Window) {
 		w.LabelColored(T("java.none"), "LC", a.pal.Warn)
 	}
 
+	// downloads
+	w.Row(14).Dynamic(1)
+	w.Spacing(1)
+	a.heading(w, T("java.download"))
+	w.Row(28).Dynamic(1)
+	auto := !a.settings.NoAutoJava
+	if w.CheckboxText(T("java.autoDownload"), &auto) {
+		a.settings.NoAutoJava = !auto
+		config.Save(a.settings)
+	}
+	switch {
+	case j.runtimes == nil && j.rtErr == nil && !j.rtLoading:
+		a.loadRuntimes()
+	case j.rtLoading:
+		w.Row(28).Dynamic(1)
+		w.LabelColored(T("common.loading"), "LC", a.pal.Dim)
+	case j.rtErr != nil:
+		w.Row(28).Static(0, 120)
+		w.LabelColored(T("java.runtimesError", Args{"Error": j.rtErr.Error()}), "LC", a.pal.Warn)
+		if w.ButtonText(T("common.retry")) {
+			a.loadRuntimes()
+		}
+	default:
+		w.Row(32).Static(repeat(130, len(j.runtimes))...)
+		for _, rt := range j.runtimes {
+			label := T("java.major", Args{"Version": rt.Major})
+			if j.hasDownloaded(rt.Major) {
+				label += " ✓"
+			}
+			if w.ButtonText(label) {
+				a.installJava(rt.Major)
+			}
+		}
+	}
+	a.hint(w, 0, T("java.downloadHint", Args{"Folder": launcher.JavaDir()}), a.pal.Dim)
+
 	w.Row(14).Dynamic(1)
 	w.Spacing(1)
 	w.Row(28).Static(160, 0, 100)
@@ -109,4 +194,12 @@ func (a *App) javaTabUI(w *nucular.Window) {
 			a.wnd.Changed()
 		}()
 	}
+}
+
+func repeat(n, times int) []int {
+	out := make([]int, times)
+	for i := range out {
+		out[i] = n
+	}
+	return out
 }

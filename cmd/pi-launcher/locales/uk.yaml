@@ -71,6 +71,7 @@ task:
   updating: "Оновлення: {{.Name}}"
   checkingMods: "Перевірка модів"
   updatingMods: "Оновлення модів"
+  java: "Встановлення Java {{.Version}}"
 
 stage:
   preparing: "Підготовка {{.Version}}"
@@ -82,6 +83,7 @@ stage:
   mods: "Завантаження модів"
   overrides: "Розпакування файлів модпака"
   resolving: "Пошук файлів"
+  java: "Завантаження Java {{.Version}}"
 
 notice:
   fontError: "Шрифт: {{.Error}} (використовується вбудований шрифт)"
@@ -227,10 +229,15 @@ java:
   arch: "Архітектура"
   foundVia: "Знайдено через"
   path: "Шлях"
-  none: "Java не знайдено. Встановіть, наприклад, Eclipse Temurin 21 (і 8 / 17 для старших версій) і повторіть пошук."
+  none: "Java не знайдено. Завантажте її нижче або встановіть, наприклад, Eclipse Temurin 21 (і 8 / 17 для старіших версій) та проскануйте знову."
   add: "Додати java-файл:"
   notWorking: "Це не робоча java: {{.Path}}"
   added: "Додано Java {{.Version}}"
+  download: "Завантажити Java"
+  autoDownload: "Завантажувати Java, потрібну грі, якщо її не встановлено"
+  downloadHint: "Це збірки Java, які Mojang робить для офіційного лаунчера. Вони зберігаються в {{.Folder}}, знаходяться автоматично й використовуються лише PI Launcher. ✓ позначає вже завантажені; повторне натискання оновлює."
+  runtimesError: "Не вдалося завантажити список Java: {{.Error}}"
+  major: "Java {{.Version}}"
 
 logs:
   title: "Журнали гри"
@@ -450,6 +457,8 @@ tui:
   searchHint: "натисніть / і введіть запит, Enter — пошук"
   typeToFilter: "введіть для фільтра"
   yesNo: "y так · n ні"
+  autoJava: "Завантажувати Java за потреби"
+  javaHint: "Збірки Java від Mojang, ті самі, що й в офіційному лаунчері. ←→ вибирає версію, Enter завантажує її в {{.Folder}}."
   help:
     common: "Tab/1-5 екрани · q вийти"
     commonTyping: "Tab екрани · Ctrl+C вийти"
@@ -457,7 +466,7 @@ tui:
     create: "↑↓ поле · ←→ змінити · Enter вибрати / створити"
     modrinth: "/ пошук · ↑↓ вибір · Enter встановити · f формат · r оновити"
     players: "↑↓ вибір · Enter обрати · a додати · r випадкове · d видалити"
-    settings: "↑↓ вибір · ←→ змінити"
+    settings: "↑↓ вибір · ←→ змінити · Enter завантажити Java"
     log: "↑↓ PgUp PgDn прокрутка · f стежити · / фільтр · Esc закрити"
     picker: "введіть для фільтра · ↑↓ вибір · Enter обрати · Esc назад"
     input: "Enter OK · Esc скасувати"

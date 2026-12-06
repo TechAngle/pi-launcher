@@ -276,7 +276,7 @@ func candidates(extra []string) []candidate {
 		}
 	}
 	for _, r := range extra {
-		findJavaUnder(&list, r, "launcher", 6)
+		findJavaUnder(&list, r, "PI Launcher", 6)
 	}
 	home, _ := os.UserHomeDir()
 	switch runtime.GOOS {

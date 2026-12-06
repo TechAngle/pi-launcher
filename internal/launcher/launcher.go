@@ -65,6 +65,53 @@ func Manifest(ctx context.Context) (*mojang.Manifest, error) {
 
 func javaCachePath() string { return filepath.Join(config.Root(), "java.json") }
 
+// JavaDir holds the Java runtimes the launcher downloaded.
+func JavaDir() string { return filepath.Join(config.Root(), "java") }
+
+// javaSource is the "found via" of downloaded runtimes.
+const javaSource = "PI Launcher"
+
+var javaInstallMu sync.Mutex
+
+// InstallJava downloads Mojang's build of Java major (the one the official
+// launcher uses), unless it is installed already, and adds it to the known
+// installations.
+func InstallJava(ctx context.Context, major int, rep Reporter) (*java.Install, error) {
+	javaInstallMu.Lock() // two launches needing the same Java download it once
+	defer javaInstallMu.Unlock()
+	if rep == nil {
+		rep = func(*i18n.LocalizeConfig, int, int) {}
+	}
+	stage := &i18n.LocalizeConfig{MessageID: "stage.java", TemplateData: map[string]any{"Version": major}}
+	rep(stage, 0, 1)
+	rt, err := java.RuntimeFor(ctx, major)
+	if err != nil {
+		return nil, err
+	}
+	path, err := rt.Install(ctx, JavaDir(), config.Get().Downloads, func(done, total int) { rep(stage, done, total) })
+	if err != nil {
+		return nil, fmt.Errorf("can't download Java %d: %w", major, err)
+	}
+	in, err := java.Probe(ctx, path)
+	if err != nil {
+		return nil, fmt.Errorf("downloaded Java %d doesn't start: %w", major, err)
+	}
+	in.Source = javaSource
+	javas := Javas(ctx)
+	kept := javas[:0]
+	for _, j := range javas {
+		if !strings.EqualFold(filepath.Clean(j.Path), filepath.Clean(in.Path)) {
+			kept = append(kept, j)
+		}
+	}
+	javas = append(kept, *in)
+	java.SaveCache(javaCachePath(), javas)
+	javaMu.Lock()
+	javaFound, javaInit = javas, true
+	javaMu.Unlock()
+	return in, nil
+}
+
 var (
 	javaMu    sync.Mutex
 	javaFound []java.Install
@@ -92,7 +139,7 @@ func Javas(ctx context.Context) []java.Install {
 // ScanJava rescans the system for java installations.
 func ScanJava(ctx context.Context) []java.Install {
 	start := time.Now()
-	found := java.Scan(ctx, filepath.Join(config.Root(), "java"))
+	found := java.Scan(ctx, JavaDir())
 	slog.Info("java scan finished", "found", len(found), applog.Since(start))
 	for _, j := range found {
 		slog.Debug("java found", "version", j.Version, "arch", j.Arch, "source", j.Source, "path", j.Path)
@@ -104,9 +151,10 @@ func ScanJava(ctx context.Context) []java.Install {
 	return append([]java.Install(nil), found...)
 }
 
-// ChooseJava picks a java executable for an instance.
-func ChooseJava(ctx context.Context, in *instance.Instance, required int) (string, error) {
-	p, why, err := chooseJava(ctx, in, required)
+// ChooseJava picks a java executable for an instance. When none fits it
+// downloads one (unless that is turned off), reporting the download to rep.
+func ChooseJava(ctx context.Context, in *instance.Instance, required int, rep Reporter) (string, error) {
+	p, why, err := chooseJava(ctx, in, required, rep)
 	if err != nil {
 		slog.Warn("no suitable java", "required", required, "err", err)
 	} else {
@@ -115,7 +163,7 @@ func ChooseJava(ctx context.Context, in *instance.Instance, required int) (strin
 	return p, err
 }
 
-func chooseJava(ctx context.Context, in *instance.Instance, required int) (path, why string, err error) {
+func chooseJava(ctx context.Context, in *instance.Instance, required int, rep Reporter) (path, why string, err error) {
 	if in != nil && in.JavaPath != "" {
 		if _, err := os.Stat(in.JavaPath); err == nil {
 			return in.JavaPath, "instance setting", nil
@@ -133,13 +181,28 @@ func chooseJava(ctx context.Context, in *instance.Instance, required int) (path,
 	if p := java.Pick(installs, required); p != nil {
 		return p.Path, "automatic", nil
 	}
+	var dlErr error
+	if !s.NoAutoJava {
+		j, err := InstallJava(ctx, required, rep)
+		if err == nil {
+			return j.Path, "downloaded", nil
+		}
+		if ctx.Err() != nil {
+			return "", "", err
+		}
+		slog.Warn("java download failed", "required", required, "err", err)
+		dlErr = err
+	}
 	// last resort: anything that is at least the required version
 	for _, i := range installs {
 		if i.Major >= required {
 			return i.Path, "automatic (newer than required)", nil
 		}
 	}
-	return "", "", fmt.Errorf("no Java %d+ found – install it (e.g. Adoptium Temurin %d) and press \"Scan\" on the Java tab", required, required)
+	if dlErr != nil {
+		return "", "", fmt.Errorf("no Java %d+ found, and %w", required, dlErr)
+	}
+	return "", "", fmt.Errorf("no Java %d+ found – install it on the Java tab, or turn on downloading Java there", required)
 }
 
 // Install installs the loader and every file needed to start the instance.
@@ -191,7 +254,7 @@ func install(ctx context.Context, in *instance.Instance, rep Reporter, log Logge
 		javaPath := ""
 		if in.Loader == loaders.Forge || in.Loader == loaders.NeoForge {
 			// the installer itself needs a JVM; use the one the game wants
-			javaPath, err = ChooseJava(ctx, in, d.RequiredJava(in.MCVersion))
+			javaPath, err = ChooseJava(ctx, in, d.RequiredJava(in.MCVersion), rep)
 			if err != nil {
 				return err
 			}
@@ -408,7 +471,7 @@ func launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 	if err != nil {
 		return nil, err
 	}
-	javaPath, err := ChooseJava(ctx, in, cmdSpec.JavaMajor)
+	javaPath, err := ChooseJava(ctx, in, cmdSpec.JavaMajor, rep)
 	if err != nil {
 		return nil, err
 	}

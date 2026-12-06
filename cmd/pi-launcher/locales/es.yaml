@@ -70,6 +70,7 @@ task:
   updating: "Actualizando {{.Name}}"
   checkingMods: "Comprobando mods"
   updatingMods: "Actualizando mods"
+  java: "Instalando Java {{.Version}}"
 
 stage:
   preparing: "Preparando {{.Version}}"
@@ -81,6 +82,7 @@ stage:
   mods: "Descargando mods"
   overrides: "Extrayendo archivos del modpack"
   resolving: "Resolviendo archivos"
+  java: "Descargando Java {{.Version}}"
 
 notice:
   fontError: "Fuente: {{.Error}} (se usa la fuente integrada)"
@@ -225,10 +227,15 @@ java:
   arch: "Arq."
   foundVia: "Encontrado en"
   path: "Ruta"
-  none: "No se encontró Java. Instala, por ejemplo, Eclipse Temurin 21 (y 8 / 17 para versiones antiguas) y vuelve a buscar."
+  none: "No se encontró Java. Descarga uno abajo o instala, por ejemplo, Eclipse Temurin 21 (y 8 / 17 para versiones antiguas) y vuelve a buscar."
   add: "Añadir ejecutable java:"
   notWorking: "No es un java válido: {{.Path}}"
   added: "Java {{.Version}} añadido"
+  download: "Descargar Java"
+  autoDownload: "Descargar el Java que necesita un juego cuando no está instalado"
+  downloadHint: "Son las versiones de Java que Mojang prepara para el launcher oficial. Se guardan en {{.Folder}}, se detectan solas y solo las usa PI Launcher. ✓ marca las ya descargadas; pulsarlo de nuevo la actualiza."
+  runtimesError: "No se pudo cargar la lista de Java: {{.Error}}"
+  major: "Java {{.Version}}"
 
 logs:
   title: "Registros del juego"
@@ -446,6 +453,8 @@ tui:
   searchHint: "pulsa / y escribe, Intro busca"
   typeToFilter: "escribe para filtrar"
   yesNo: "y sí · n no"
+  autoJava: "Descargar Java si hace falta"
+  javaHint: "Las versiones de Java de Mojang, las mismas que usa el launcher oficial. ←→ elige la versión, Intro la descarga en {{.Folder}}."
   help:
     common: "Tab/1-5 pantallas · q salir"
     commonTyping: "Tab pantallas · Ctrl+C salir"
@@ -453,7 +462,7 @@ tui:
     create: "↑↓ campo · ←→ cambiar · Intro elegir / crear"
     modrinth: "/ buscar · ↑↓ elegir · Intro instalar · f formato · r recargar"
     players: "↑↓ elegir · Intro usar · a añadir · r aleatorio · d quitar"
-    settings: "↑↓ elegir · ←→ cambiar"
+    settings: "↑↓ elegir · ←→ cambiar · Intro descargar Java"
     log: "↑↓ RePág AvPág desplazar · f seguir · / filtrar · Esc cerrar"
     picker: "escribe para filtrar · ↑↓ elegir · Intro aceptar · Esc volver"
     input: "Intro aceptar · Esc cancelar"
