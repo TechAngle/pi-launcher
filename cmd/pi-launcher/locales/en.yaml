@@ -69,6 +69,7 @@ task:
   updating: "Updating {{.Name}}"
   checkingMods: "Checking mods"
   updatingMods: "Updating mods"
+  java: "Installing Java {{.Version}}"
 
 stage:
   preparing: "Preparing {{.Version}}"
@@ -80,6 +81,7 @@ stage:
   mods: "Downloading mods"
   overrides: "Extracting overrides"
   resolving: "Resolving files"
+  java: "Downloading Java {{.Version}}"
 
 notice:
   fontError: "Font: {{.Error}} (using the built-in font)"
@@ -223,10 +225,15 @@ java:
   arch: "Arch"
   foundVia: "Found via"
   path: "Path"
-  none: "No Java found. Install e.g. Eclipse Temurin 21 (and 8 / 17 for older versions) and scan again."
+  none: "No Java found. Download one below, or install e.g. Eclipse Temurin 21 (and 8 / 17 for older versions) and scan again."
   add: "Add java executable:"
   notWorking: "Not a working java: {{.Path}}"
   added: "Added Java {{.Version}}"
+  download: "Download Java"
+  autoDownload: "Download the Java a game needs when it isn't installed"
+  downloadHint: "These are the Java builds Mojang makes for the official launcher. They go to {{.Folder}}, are found automatically and are used only by PI Launcher. ✓ marks the ones downloaded already; pressing it again updates it."
+  runtimesError: "Could not load the Java downloads: {{.Error}}"
+  major: "Java {{.Version}}"
 
 logs:
   title: "Game logs"
@@ -442,6 +449,8 @@ tui:
   searchHint: "press / and type, Enter searches"
   typeToFilter: "type to filter"
   yesNo: "y yes · n no"
+  autoJava: "Download Java when needed"
+  javaHint: "Mojang's Java builds, the same as the official launcher uses. ←→ chooses the version, Enter downloads it into {{.Folder}}."
   help:
     common: "Tab/1-5 screens · q quit"
     commonTyping: "Tab screens · Ctrl+C quit"
@@ -449,7 +458,7 @@ tui:
     create: "↑↓ field · ←→ change · Enter choose / create"
     modrinth: "/ search · ↑↓ choose · Enter install · f format · r reload"
     players: "↑↓ choose · Enter use · a add · r random · d remove"
-    settings: "↑↓ choose · ←→ change"
+    settings: "↑↓ choose · ←→ change · Enter download Java"
     log: "↑↓ PgUp PgDn scroll · f follow · / filter · Esc close"
     picker: "type to filter · ↑↓ choose · Enter pick · Esc back"
     input: "Enter OK · Esc cancel"

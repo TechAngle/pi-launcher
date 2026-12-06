@@ -66,9 +66,12 @@ type Settings struct {
 	MaxMemoryMB int    `json:"maxMemoryMB"`
 	JVMArgs     string `json:"jvmArgs"`
 	// DefaultJava is a java executable path; empty means "pick automatically".
-	DefaultJava  string `json:"defaultJava"`
-	WindowWidth  int    `json:"windowWidth"`
-	WindowHeight int    `json:"windowHeight"`
+	DefaultJava string `json:"defaultJava"`
+	// NoAutoJava stops the launcher from downloading the Java a game needs
+	// when none is installed.
+	NoAutoJava   bool `json:"noAutoJava,omitempty"`
+	WindowWidth  int  `json:"windowWidth"`
+	WindowHeight int  `json:"windowHeight"`
 
 	CurseForgeKey string `json:"curseforgeApiKey"`
 

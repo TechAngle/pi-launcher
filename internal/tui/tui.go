@@ -347,6 +347,10 @@ func (m *model) key(k tea.KeyMsg) tea.Cmd {
 func (m *model) focusScreen() tea.Cmd {
 	m.notice = ""
 	switch m.scr {
+	case scrSettings:
+		if !m.set.rtLoaded {
+			m.loadJava()
+		}
 	case scrModrinth:
 		if !m.browse.started { // the first visit lists the popular packs
 			m.browse.started = true
