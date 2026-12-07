@@ -173,7 +173,7 @@ func fetchImage(ctx context.Context, url string) (*image.RGBA, error) {
 	}
 	req.Header.Set("User-Agent", netx.UserAgent)
 	req.Header.Set("Accept", "image/png,image/jpeg,image/gif,image/webp,*/*;q=0.5")
-	resp, err := netx.Client.Do(req)
+	resp, err := netx.Do(req)
 	if err != nil {
 		return nil, err
 	}

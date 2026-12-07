@@ -512,3 +512,6 @@ overlay:
   stopConfirm: "Pulsa otra vez"
   hint: "Shift+F1 o Esc cierra el overlay"
   hintFullscreen: "Pantalla completa: pulsa Esc en el juego para usar el ratón · Shift+F1 cierra el overlay"
+
+net:
+  blocked: "El sistema bloqueó el acceso a internet de PI Launcher: lo impide un cortafuegos, un antivirus o un entorno aislado. Abre el launcher de la forma habitual (por ejemplo, desde el Explorador) o permítelo en tu programa de seguridad."
