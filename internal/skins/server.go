@@ -1,6 +1,7 @@
 package skins
 
 import (
+	"context"
 	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
@@ -56,7 +57,7 @@ func Serve() (string, error) {
 }
 
 func start() (*server, error) {
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	key, err := sharedKey()
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +80,7 @@ func start() (*server, error) {
 			"feature.legacy_skin_api":     true,
 			"feature.no_mojang_namespace": true,
 		},
-		"skinDomains":        []string{"127.0.0.1", "localhost"},
+		"skinDomains":        append([]string{"127.0.0.1", "localhost"}, elyDomains...),
 		"signaturePublickey": string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: pub})),
 	})
 	mux := http.NewServeMux()
@@ -160,20 +161,51 @@ func (s *server) textureURL(png []byte) string {
 	return s.url + "textures/" + hash
 }
 
+// wear is what name wears in the game and where the game gets it: the skin
+// and cape set on this PC, else the ones on Ely.by. A skin set here that is
+// also on Ely.by is given with its Ely.by URL, which works on every PC (a
+// LAN host passes the URLs on to the players who join).
+func (s *server) wear(name string) (sk Skin, skinURL, capeURL string) {
+	sk = Load(name)
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	r, err := ElyBy(ctx, name, false)
+	cancel()
+	if err != nil {
+		slog.Warn("skins: Ely.by lookup failed", "player", name, "err", err)
+	}
+	switch {
+	case sk.Skin != nil && SamePicture(sk.Skin, r.Skin.Skin):
+		skinURL = r.SkinURL
+	case sk.Skin != nil:
+		skinURL = s.textureURL(sk.Skin)
+	case r.Skin.Skin != nil:
+		sk.Skin, sk.Slim, skinURL = r.Skin.Skin, r.Slim, r.SkinURL
+	}
+	switch {
+	case sk.Cape != nil && SamePicture(sk.Cape, r.Cape):
+		capeURL = r.CapeURL
+	case sk.Cape != nil:
+		capeURL = s.textureURL(sk.Cape)
+	case r.Cape != nil:
+		sk.Cape, capeURL = r.Cape, r.CapeURL
+	}
+	return sk, skinURL, capeURL
+}
+
 // profileJSON is the session server's profile of name; signed if asked.
 func (s *server) profileJSON(name string, signed bool) map[string]any {
 	id := s.remember(name)
-	sk := Load(name)
+	sk, skinURL, capeURL := s.wear(name)
 	tex := map[string]any{}
-	if sk.Skin != nil {
-		t := map[string]any{"url": s.textureURL(sk.Skin)}
+	if skinURL != "" {
+		t := map[string]any{"url": skinURL}
 		if sk.Slim {
 			t["metadata"] = map[string]string{"model": "slim"}
 		}
 		tex["SKIN"] = t
 	}
-	if sk.Cape != nil {
-		tex["CAPE"] = map[string]any{"url": s.textureURL(sk.Cape)}
+	if capeURL != "" {
+		tex["CAPE"] = map[string]any{"url": capeURL}
 	}
 	payload := map[string]any{
 		"timestamp":   time.Now().UnixMilli(),
@@ -255,7 +287,7 @@ func (s *server) texture(w http.ResponseWriter, r *http.Request) {
 func (s *server) legacy(cape bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimSuffix(r.PathValue("file"), ".png")
-		sk := Load(name)
+		sk, _, _ := s.wear(name)
 		png := sk.Skin
 		if cape {
 			png = sk.Cape

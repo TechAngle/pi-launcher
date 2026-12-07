@@ -26,7 +26,7 @@ An offline-first Minecraft launcher for Windows, written in Go with the [nucular
   Each candidate is probed (`-XShowSettings:properties`) and duplicates are merged by `java.home`. Every Minecraft version automatically gets the Java major version it needs. You can override this globally or per instance.
 - **Java downloads.** When no installed Java fits a Minecraft version, the launcher downloads the one it needs (8, 16, 17, 21 or 25) before starting the game. These are the same Java builds Mojang's official launcher uses. The **Java** tab can also download any of them by hand. See [Java](#java).
 - **Terminal version.** `pi-launcher-tui.exe` (or `pi-launcher.exe --tui`) is the same launcher driven by the keyboard in a terminal: play, stop and repair instances, read live game logs, create instances, install Modrinth modpacks, manage players and the main settings. See [Terminal interface](#terminal-interface).
-- **Skins and capes, offline.** Every player name can have its own skin (classic or slim) and cape on the **Skins** tab, which shows the front and back. Each instance turns them on or off in its settings (**Use the launcher's skins**; on by default). See [Skins](#skins).
+- **Skins and capes, offline.** Every player name can have its own skin (classic or slim) and cape on the **Skins** tab, which shows the player in 3D (drag to turn it) and previews a file before you use it. Other PI Launcher players see your skin once it is on [Ely.by](https://ely.by). Each instance turns them on or off in its settings (**Use the launcher's skins**; on by default). See [Skins](#skins).
 - **In-game overlay.** Press **Shift+F1** in the game for a panel with the play time, what you're doing, the game's memory and buttons for screenshots, the game folder, the game log and stopping the game. Finished downloads pop up in the corner while you play. See [In-game overlay](#in-game-overlay).
 - **Logs.** Every launch writes `<data>/logs/<instance>/<timestamp>.log`. The built-in viewer has:
   - colouring by level (debug/info/warn/error, stack traces, launcher lines)
@@ -67,16 +67,27 @@ While a game runs, PI Launcher keeps a see-through window over it. It is a separ
 
 ## Skins
 
-The **Skins** tab gives each offline player name a skin and a cape. Pick a PNG with **Browse…** (or paste its path), then **Use as skin** or **Use as cape**; choose the **Classic (Steve)** or **Slim (Alex)** model. Skins must be 64×64 or 64×32 pixels; capes 64×32 (or 22×17, or a larger 2:1 image). They are stored in `<data>/skins/<name>/`.
+The **Skins** tab gives each offline player name a skin and a cape. Pick a PNG with **Browse…** (or paste its path): the player in the 3D view puts it on at once, so you can look at it from every side (drag to turn) before you press **Use as skin** or **Use as cape**. Choose the **Classic (Steve)** or **Slim (Alex)** model. Skins must be 64×64 or 64×32 pixels; capes 64×32 (or 22×17, or a larger 2:1 image). They are stored in `<data>/skins/<name>/`.
 
-It is local-first: nothing is uploaded and no account or internet is needed.
+Skins are local-first: a skin set here works offline and is never uploaded by the launcher.
 
-- When an instance with skins turned on starts and the player has a skin or cape, the launcher runs a small skin server on `127.0.0.1` (a random port) and starts the game with [authlib-injector](https://github.com/yushijinhun/authlib-injector) as a Java agent pointed at it, so the game asks the launcher, not Mojang, for the player's textures. The textures are signed with a key made for that run.
+- When an instance with skins turned on starts, the launcher runs a small skin server on `127.0.0.1` (a random port) and starts the game with [authlib-injector](https://github.com/yushijinhun/authlib-injector) as a Java agent pointed at it, so the game asks the launcher, not Mojang, for the players' textures.
 - authlib-injector is bundled in the exe (see [internal/skins/agent](internal/skins/agent) for the version, checksum and licence) and written to `<data>/skins/authlib-injector.jar` when needed.
 - Players keep the vanilla offline UUID, so worlds and player data are the same with skins on or off.
-- Only you see your skin. Other players see the default skin unless their launcher serves it.
 - Turn skins off for an instance with **Instance settings → Skins**. Then the game starts exactly as before, with no agent.
-- The launch log shows `[PI] Skins: on`, `off for this instance`, or `none set for <name>`.
+- The launch log shows `[PI] Skins: on`, `off for this instance`, or `none set for <name>, Ely.by off`.
+
+### Sharing skins through Ely.by
+
+[Ely.by](https://ely.by) is a free skin service many offline launchers use: anyone can look up the skin of an Ely.by account by its name. PI Launcher uses it to share skins between players:
+
+- A player with no skin on this PC wears their Ely.by skin, in the Skins tab and in the game. That goes for you and for everyone else in the world.
+- To let others see your skin, sign in to Ely.by with an account that has your player name (sign-up is free), add your skin there and put it on. **Upload to Ely.by** on the Skins tab opens the page (and the folder with your `skin.png`); the tab tells you whether others see the skin you have here, a different one, or none.
+- Other PI Launcher players (and players of other launchers that show Ely.by skins) see it in LAN worlds opened by a PI Launcher player (the host's launcher hands everyone's skins to the game) and on servers that load skins from Ely.by. Servers in offline mode that don't load skins send no skins at all, so there everyone keeps the default skin.
+- A skin you set here that is the same picture as your Ely.by one is given to the game with its Ely.by address, so it works for the other players too.
+- Every PI Launcher signs textures with the same key, so games started by different PI Launchers accept each other's skins. The key protects nothing (all players are offline); it only satisfies the game's signature check.
+- The launcher asks Ely.by for the names of the players whose skins the game needs (and of the player shown on the Skins tab), and keeps the answers for 10 minutes. Turn it off with **Show skins from Ely.by** on the Skins tab (or *Skins from Ely.by* in the terminal settings); then nothing is looked up and players without a skin here wear the default one.
+- If someone else owns your name on Ely.by, others see their skin instead of yours.
 
 ## Terminal interface
 

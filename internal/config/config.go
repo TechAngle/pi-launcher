@@ -82,6 +82,9 @@ type Settings struct {
 	DiscordHideNames bool `json:"discordHideNames,omitempty"`
 	// NoOverlay turns the in-game overlay (Shift+F1) off.
 	NoOverlay bool `json:"noOverlay,omitempty"`
+	// NoElyBy stops looking up skins on Ely.by: players without a skin on
+	// this PC then wear the default one, and nobody's Ely.by skin is shown.
+	NoElyBy bool `json:"noElyBy,omitempty"`
 
 	Editor       string `json:"editor"`
 	CustomEditor string `json:"customEditor"`
