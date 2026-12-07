@@ -21,7 +21,7 @@ tasks:
 
   build:
     desc: Build pi-launcher.exe (window) and pi-launcher-tui.exe (terminal)
-    sources: ['**/*.go', go.mod, go.sum]
+    sources: ['**/*.go', '**/*.syso', go.mod, go.sum]
     generates: [pi-launcher.exe, pi-launcher-tui.exe]
     env:
       GOOS: windows
@@ -30,6 +30,13 @@ tasks:
       - go build -tags {{.TAGS}} -ldflags "{{.LDFLAGS}} -H windowsgui" -o pi-launcher.exe ./cmd/pi-launcher
       # the same program as a console application, starting in the terminal interface
       - go build -tags {{.TAGS}} -ldflags "{{.LDFLAGS}} -X main.startTUI=1" -o pi-launcher-tui.exe ./cmd/pi-launcher
+
+  icon:
+    desc: Remake the exe icon (cmd/pi-launcher/rsrc_windows_*.syso) from misc/icon/pi_launcher.png
+    sources: [misc/icon/pi_launcher.png, tools/winres/*.go]
+    generates: [cmd/pi-launcher/rsrc_windows_amd64.syso]
+    cmds:
+      - go run ./tools/winres
 
   run:
     desc: Build and start the launcher (extra arguments after --, e.g. task run -- --list)

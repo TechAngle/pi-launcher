@@ -179,6 +179,7 @@ task build      # pi-launcher.exe and pi-launcher-tui.exe
 task run        # build and start; task run -- --list passes arguments
 task ci         # gofmt check, go vet and all tests
 task release    # dist/: the Windows .zip and SHA256SUMS.txt
+task icon       # remake the exe icon from misc/icon/pi_launcher.png
 task clean
 ```
 
@@ -190,6 +191,7 @@ The version shown in the launcher comes from `git describe`: a `v1.2.3` tag give
 
 - `-tags nucular_shiny` selects nucular's software renderer. The default Gio backend keeps every glyph as a separate GPU texture for each text colour and used about 200 MB. The software renderer uses about 70–90 MB. Building without the tag still works; it just uses more memory.
 - nucular comes from `third_party/nucular`, a copy with a crash fix (see `PI_LAUNCHER_PATCHES.md` there).
+- The icon comes from `misc/icon/pi_launcher.png`. `go run ./tools/winres` (or `task icon`) turns it into `cmd/pi-launcher/rsrc_windows_*.syso` with every size Windows uses (16–256 px). `go build` links those files into the exe by itself, so they are committed; remake them after changing the picture. The launcher also puts the icon on its window, which the GUI toolkit would otherwise give the generic one.
 - `-H windowsgui` hides the console for the GUI. CLI mode re-attaches to the console it was started from. The terminal interface needs a console of its own, hence the second build; `-X main.startTUI=1` makes it start in the terminal interface.
 
 To look at memory use, start the launcher with `PI_PPROF=127.0.0.1:6060` and open `http://127.0.0.1:6060/debug/pprof/`. Nothing listens unless the variable is set.

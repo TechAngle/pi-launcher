@@ -5,6 +5,8 @@ package main
 import (
 	"os"
 	"syscall"
+
+	"pi/internal/winicon"
 )
 
 // attachConsole connects stdout/stderr to the parent console when the binary
@@ -32,6 +34,9 @@ func ownConsole() {
 	}
 	if r, _, _ := kernel32.NewProc("AllocConsole").Call(); r == 0 {
 		return
+	}
+	if h, _, _ := kernel32.NewProc("GetConsoleWindow").Call(); h != 0 {
+		winicon.Set(h) // instead of the console host's icon
 	}
 	if f, err := os.OpenFile("CONIN$", os.O_RDWR, 0); err == nil {
 		os.Stdin = f
