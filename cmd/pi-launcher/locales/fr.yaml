@@ -515,3 +515,28 @@ overlay:
 
 net:
   blocked: "Le système a bloqué l'accès à internet de PI Launcher : un pare-feu, un antivirus ou un bac à sable l'en empêche. Lancez le launcher normalement (par exemple depuis l'Explorateur) ou autorisez-le dans votre logiciel de sécurité."
+
+field:
+  cut: "Couper"
+  copy: "Copier"
+  paste: "Coller"
+  find: "Rechercher…"
+
+keys:
+  title: "Raccourcis clavier"
+  hint: "F1 : raccourcis clavier"
+  tabs: "Ouvrir un onglet, dans l'ordre de la barre latérale"
+  nextTab: "Onglet suivant / précédent (aussi Ctrl+PgDn / Ctrl+PgUp)"
+  find: "Aller au champ de recherche de l'onglet ou de la fenêtre de journal"
+  refresh: "Actualiser l'onglet"
+  select: "Instance précédente / suivante (onglet Instances)"
+  play: "Lancer l'instance sélectionnée (onglet Instances)"
+  playAny: "Lancer l'instance sélectionnée depuis n'importe quel onglet"
+  escape: "Quitter un champ de texte ; fermer une boîte de dialogue ou un journal"
+  edit: "Copier, couper, coller, tout sélectionner, annuler dans les champs de texte"
+  zoom: "Interface plus grande / plus petite ; taille par défaut"
+  settings: "Paramètres"
+  users: "Gérer les joueurs"
+  help: "Cette liste"
+  quit: "Fermer PI Launcher"
+  scaled: "Échelle de l'interface : {{.Scale}}"

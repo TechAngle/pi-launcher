@@ -67,7 +67,8 @@ type App struct {
 	tab      tabID
 
 	instances   []*instance.Instance
-	selInst     string // instance dir
+	selInst     string   // instance dir
+	instOrder   []string // instance dirs in the order the list shows them
 	sessions    map[string]*launcher.Session
 	packUpdates map[string]*platform.File
 
@@ -351,6 +352,7 @@ func (a *App) update(w *nucular.Window) {
 		cw.GroupEnd()
 	}
 	a.statusBar(w, statusH)
+	a.hotkeys(w)
 }
 
 func (a *App) header(w *nucular.Window) {
@@ -455,7 +457,7 @@ func (a *App) statusBar(w *nucular.Window, h int) {
 		}
 		w.LabelColored(a.notice, "LC", col)
 	} else {
-		w.LabelColored(T("status.idle", Args{"Name": launcher.Name, "Version": launcher.Version, "Folder": config.Root()}), "LC", a.pal.Dim)
+		w.LabelColored(T("status.idle", Args{"Name": launcher.Name, "Version": launcher.Version, "Folder": config.Root()})+" · "+T("keys.hint"), "LC", a.pal.Dim)
 	}
 }
 
@@ -563,14 +565,17 @@ func (a *App) confirmPopup(w *nucular.Window) {
 	w.Row(8).Dynamic(1)
 	w.Spacing(1)
 	w.Row(32).Dynamic(2)
-	if w.ButtonText(a.confirm.yes) {
+	yes := w.ButtonText(a.confirm.yes)
+	cancel := w.ButtonText(T("common.cancel"))
+	enter, esc := a.dialogKeys(w)
+	switch {
+	case yes || enter:
 		if a.confirm.action != nil {
 			a.confirm.action()
 		}
 		a.confirm = confirmState{}
 		w.Close()
-	}
-	if w.ButtonText(T("common.cancel")) {
+	case cancel || esc:
 		a.confirm = confirmState{}
 		w.Close()
 	}

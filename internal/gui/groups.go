@@ -65,6 +65,7 @@ func groupColor(gr *config.Group) color.RGBA {
 // instanceList draws the instances grouped under coloured headers, in the
 // order of the groups; instances without a (known) group come last.
 func (a *App) instanceList(lw *nucular.Window) {
+	a.instOrder = a.instOrder[:0]
 	byGroup := map[string][]*instance.Instance{}
 	for _, in := range a.instances {
 		id := in.Group
@@ -100,6 +101,7 @@ func (a *App) instanceList(lw *nucular.Window) {
 }
 
 func (a *App) instanceRow(lw *nucular.Window, in *instance.Instance) {
+	a.instOrder = append(a.instOrder, in.Dir())
 	lw.Row(26).Dynamic(1)
 	sel := in.Dir() == a.selInst
 	mark := "  "

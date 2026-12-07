@@ -127,7 +127,8 @@ func (a *App) updatePopup(w *nucular.Window) {
 		slog.Info("update skipped", "version", r.Version)
 		w.Close()
 	}
-	if w.ButtonText(T("upd.later")) {
+	later := w.ButtonText(T("upd.later"))
+	if _, esc := a.dialogKeys(w); later || esc {
 		w.Close()
 	}
 }

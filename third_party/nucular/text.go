@@ -501,7 +501,7 @@ func (edit *TextEditor) Paste(ctext string) {
 
 	edit.DeleteSelection()
 
-	text := []rune(ctext)
+	text := pasteText(ctext, edit.Flags&EditMultiline == 0, edit.Filter)
 
 	edit.Buffer = strInsertText(edit.Buffer, edit.Cursor, text)
 
@@ -1147,6 +1147,7 @@ func (ed *TextEditor) doEdit(bounds rect.Rect, style *nstyle.Edit, inp *Input, c
 
 	if ed.Active {
 		ret = EditActive
+		ed.win.ctx.editing = true // PI Launcher patch, see Window.TextEditing
 	} else {
 		ret = EditInactive
 	}
@@ -1749,25 +1750,33 @@ func (edit *TextEditor) Edit(win *Window) EditEvents {
 		visible := false
 		if edit.Flags&EditClipboard != 0 {
 			visible = true
-			if w.MenuItem(label.TA("Cut", "LC")) {
+			if w.MenuItem(label.TA(EditMenu.Cut, "LC")) {
 				cut = true
 			}
-			if w.MenuItem(label.TA("Copy", "LC")) {
+			if w.MenuItem(label.TA(EditMenu.Copy, "LC")) {
 				copy = true
 			}
-			if w.MenuItem(label.TA("Paste", "LC")) {
+			if w.MenuItem(label.TA(EditMenu.Paste, "LC")) {
 				paste = true
 			}
 		}
 		if edit.Flags&EditMultiline != 0 {
 			visible = true
-			if w.MenuItem(label.TA("Find...", "LC")) {
+			if w.MenuItem(label.TA(EditMenu.Find, "LC")) {
 				edit.popupFind()
 			}
 		}
 		if !visible {
 			w.Close()
 		}
+	}
+
+	if (cut || copy || paste) && !edit.Active {
+		// PI Launcher patch: the menu works on a field that wasn't clicked
+		// into first (upstream ignored it). The field becomes the active
+		// one, this frame and the next, so the others let go.
+		edit.win.ctx.Input.activateEditor = edit
+		edit.win.ctx.Input.activateWindow = edit.win
 	}
 
 	ev := edit.doEdit(bounds, &style.Edit, in, cut, copy, paste)

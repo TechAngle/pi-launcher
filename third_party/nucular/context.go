@@ -30,6 +30,7 @@ type context struct {
 	changed       int32
 	cmds          []command.Command
 	trashFrame    bool
+	editing       bool // a text field is active (PI Launcher patch)
 	autopos       image.Point
 
 	hasNextClipboard bool
@@ -69,6 +70,7 @@ func (ctx *context) setupMasterWindow(layout *panel, updatefn UpdateFn) {
 }
 
 func (ctx *context) Update() {
+	var carried []command.Command
 	for count := 0; count < 2; count++ {
 		contextBegin(ctx, ctx.Windows[0].layout)
 		for i := 0; i < len(ctx.Windows); i++ {
@@ -94,9 +96,33 @@ func (ctx *context) Update() {
 		if !ctx.trashFrame {
 			break
 		} else {
+			if count == 0 {
+				carried = ctx.clipboardActions(carried)
+			}
 			ctx.Reset()
 		}
 	}
+	ctx.finalCmds.Commands = append(ctx.finalCmds.Commands, carried...)
+}
+
+// clipboardActions appends the clipboard commands of the frame being built
+// to cmds.
+//
+// PI Launcher patch: when a pass is trashed (a scrollbar moved, a popup
+// opened...), Update throws its commands away and lays the frame out again,
+// but the input that caused them (Ctrl+V, Ctrl+C, a "Paste" menu click) was
+// already used up, so the second pass doesn't repeat them: the paste or copy
+// was lost. The clipboard commands of the trashed pass are carried over to
+// the frame that is drawn.
+func (ctx *context) clipboardActions(cmds []command.Command) []command.Command {
+	contextAllCommands(ctx)
+	for _, c := range ctx.cmds {
+		switch c.Kind {
+		case command.SetClipboardCmd, command.GetClipboardCmd, command.GetPrimarySelectionCmd:
+			cmds = append(cmds, c)
+		}
+	}
+	return cmds
 }
 
 func (ctx *context) updateWindow(win *Window) {
@@ -179,6 +205,7 @@ func contextBegin(ctx *context, layout *panel) {
 	})
 
 	ctx.trashFrame = false
+	ctx.editing = false
 	ctx.Windows[0].layout = layout
 	panelBegin(ctx, ctx.Windows[0], "")
 	layout.Offset = &ctx.Windows[0].Scrollbar

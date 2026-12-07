@@ -104,10 +104,17 @@ type Settings struct {
 	SkipUpdate string `json:"skipUpdateVersion,omitempty"`
 }
 
+// The interface scale: the default, and the range Settings accept.
+const (
+	DefaultScale = 1.25
+	MinScale     = 0.75
+	MaxScale     = 3.0
+)
+
 func defaults() Settings {
 	return Settings{
 		Accent:      AccentPink,
-		Scale:       1.25,
+		Scale:       DefaultScale,
 		FontSize:    13,
 		Accounts:    []string{NewDefaultUsername()},
 		MinMemoryMB: 512,
@@ -185,8 +192,8 @@ func Load() Settings {
 	if s.Active < 0 || s.Active >= len(s.Accounts) {
 		s.Active = 0
 	}
-	if s.Scale < 0.75 || s.Scale > 3 {
-		s.Scale = 1.25
+	if s.Scale < MinScale || s.Scale > MaxScale {
+		s.Scale = DefaultScale
 	}
 	if s.Downloads <= 0 {
 		s.Downloads = 12

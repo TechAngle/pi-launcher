@@ -25,6 +25,7 @@ An offline-first Minecraft launcher for Windows, written in Go with the [nucular
 
   Each candidate is probed (`-XShowSettings:properties`) and duplicates are merged by `java.home`. Every Minecraft version automatically gets the Java major version it needs. You can override this globally or per instance.
 - **Java downloads.** When no installed Java fits a Minecraft version, the launcher downloads the one it needs (8, 16, 17, 21 or 25) before starting the game. These are the same Java builds Mojang's official launcher uses. The **Java** tab can also download any of them by hand. See [Java](#java).
+- **Keyboard shortcuts.** Switch tabs with **Ctrl+1…9**, search with **Ctrl+F**, refresh with **F5**, pick and play an instance with the arrows and **Enter**, and more. **F1** lists them. See [Keyboard shortcuts](#keyboard-shortcuts).
 - **Terminal version.** `pi-launcher-tui.exe` (or `pi-launcher.exe --tui`) is the same launcher driven by the keyboard in a terminal: play, stop and repair instances, read live game logs, create instances, install Modrinth modpacks, manage players and the main settings. See [Terminal interface](#terminal-interface).
 - **Skins and capes, offline.** Every player name can have its own skin (classic or slim) and cape on the **Skins** tab, which shows the player in 3D (drag to turn it) and previews a file before you use it. Other PI Launcher players see your skin once it is on [Ely.by](https://ely.by). Each instance turns them on or off in its settings (**Use the launcher's skins**; on by default). See [Skins](#skins).
 - **In-game overlay.** Press **Shift+F1** in the game for a panel with the play time, what you're doing, the game's memory and buttons for screenshots, the game folder, the game log and stopping the game. Finished downloads pop up in the corner while you play. See [In-game overlay](#in-game-overlay).
@@ -37,6 +38,29 @@ An offline-first Minecraft launcher for Windows, written in Go with the [nucular
 
   **Open in editor** uses VS Code, Sublime Text, Notepad, the system default or a custom program (set this in Settings).
 
+
+## Keyboard shortcuts
+
+The window version has these shortcuts; **F1** shows them in the launcher. They work while no dialog is open, and keys a text field uses (Enter, arrows, Ctrl+V...) stay with the field.
+
+| Keys | What they do |
+| --- | --- |
+| **Ctrl+1** … **Ctrl+9** | Open a tab, in the order of the sidebar |
+| **Ctrl+Tab** / **Ctrl+Shift+Tab**, **Ctrl+PgDn** / **Ctrl+PgUp** | Next / previous tab |
+| **Ctrl+F** | Go to the search field of the tab (New instance, Modrinth, CurseForge, Mods) or of a log window |
+| **F5** | Refresh the tab: instances, search results, mods, Ely.by skin, Java scan, logs |
+| **↑** / **↓** | Previous / next instance in the list (Instances tab) |
+| **Enter** | Play the selected instance (Instances tab) |
+| **Ctrl+Enter** | Play the selected instance from any tab |
+| **Esc** | Leave a text field; close a dialog or log window |
+| **Ctrl+C**, **X**, **V**, **A**, **Z** | Copy, cut, paste, select all and undo in text fields (right-click gives Cut / Copy / Paste too) |
+| **Ctrl+=** / **Ctrl+-** / **Ctrl+0** | Bigger / smaller interface; default size (saved like the UI scale in Settings) |
+| **Ctrl+,** | Settings |
+| **Ctrl+U** | Manage users |
+| **F1** | The list of shortcuts |
+| **Ctrl+Q** | Close PI Launcher |
+
+In dialogs, **Enter** presses the main button and **Esc** cancels. Pasting into a one-line field drops line breaks at the ends of the copied text and turns the ones inside into spaces.
 
 ## Java
 
