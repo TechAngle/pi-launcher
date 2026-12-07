@@ -320,6 +320,15 @@ func init() {
 		runeToCode[string([]byte{i - 0x20})] = c
 	}
 
+	// PI Launcher patch: digits and Space had no codes, so Ctrl+1 and the
+	// like couldn't be told apart.
+	runeToCode["0"] = mkey.Code0
+	for i := byte('1'); i <= '9'; i++ {
+		runeToCode[string([]byte{i})] = mkey.Code1 + mkey.Code(i-'1')
+	}
+	runeToCode[string(key.NameSpace)] = mkey.CodeSpacebar
+	runeToCode["+"] = mkey.CodeEqualSign // Windows names the =/+ key "+"
+
 	runeToCode["\t"] = mkey.CodeTab
 	runeToCode[" "] = mkey.CodeSpacebar
 	runeToCode["-"] = mkey.CodeHyphenMinus
@@ -382,11 +391,14 @@ func gio2mobileKey(e key.Event) mkey.Event {
 		mod |= mkey.ModShift
 	}
 
+	// PI Launcher patch: upstream took the first letter of every key name,
+	// so Ctrl itself came through as "C" and Space as "S". Only one-character
+	// names are runes now.
 	var name rune
-
-	for _, ch := range e.Name {
-		name = ch
-		break
+	if r := []rune(string(e.Name)); len(r) == 1 {
+		name = r[0]
+	} else if e.Name == key.NameSpace {
+		name = ' '
 	}
 
 	return mkey.Event{

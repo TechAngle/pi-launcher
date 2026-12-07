@@ -10,6 +10,7 @@ import (
 	"github.com/aarzilli/nucular/font"
 	"github.com/aarzilli/nucular/rect"
 	"github.com/aarzilli/nucular/richtext"
+	"golang.org/x/mobile/event/key"
 
 	"pi/internal/launcher"
 	"pi/internal/logs"
@@ -323,5 +324,13 @@ func (v *logViewer) update(w *nucular.Window) {
 		}
 		v.rebuild = false
 		g.GroupEnd()
+	}
+	for e := range w.Input().Keyboard.Events() {
+		if e.HandleKey(key.CodeF, key.ModControl) {
+			a.wnd.ActivateEditor(w, v.search)
+		}
+	}
+	if _, esc := a.dialogKeys(w); esc {
+		w.Close()
 	}
 }

@@ -515,3 +515,28 @@ overlay:
 
 net:
   blocked: "El sistema bloqueó el acceso a internet de PI Launcher: lo impide un cortafuegos, un antivirus o un entorno aislado. Abre el launcher de la forma habitual (por ejemplo, desde el Explorador) o permítelo en tu programa de seguridad."
+
+field:
+  cut: "Cortar"
+  copy: "Copiar"
+  paste: "Pegar"
+  find: "Buscar…"
+
+keys:
+  title: "Atajos de teclado"
+  hint: "F1: atajos de teclado"
+  tabs: "Abrir una pestaña, en el orden de la barra lateral"
+  nextTab: "Pestaña siguiente / anterior (también Ctrl+AvPág / Ctrl+RePág)"
+  find: "Ir al campo de búsqueda de la pestaña o de la ventana de registro"
+  refresh: "Actualizar la pestaña"
+  select: "Instancia anterior / siguiente (pestaña Instancias)"
+  play: "Jugar la instancia seleccionada (pestaña Instancias)"
+  playAny: "Jugar la instancia seleccionada desde cualquier pestaña"
+  escape: "Salir de un campo de texto; cerrar un diálogo o una ventana de registro"
+  edit: "Copiar, cortar, pegar, seleccionar todo, deshacer en campos de texto"
+  zoom: "Interfaz más grande / más pequeña; tamaño por defecto"
+  settings: "Ajustes"
+  users: "Gestionar usuarios"
+  help: "Esta lista"
+  quit: "Cerrar PI Launcher"
+  scaled: "Escala de la interfaz: {{.Scale}}"

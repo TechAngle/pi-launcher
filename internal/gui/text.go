@@ -29,6 +29,8 @@ func setLanguage(code string) {
 	}
 	netx.SetBlockedText(func() string { return T("net.blocked") })
 	localizer.Store(i18n.NewLocalizer(bundle, append([]string{code}, SystemLanguages()...)...))
+	m := &nucular.EditMenu
+	m.Cut, m.Copy, m.Paste, m.Find = T("field.cut"), T("field.copy"), T("field.paste"), T("field.find")
 }
 
 // T returns the message id in the current language, filled in with args.

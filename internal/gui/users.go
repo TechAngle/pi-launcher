@@ -95,7 +95,8 @@ func (a *App) userManagerPopup(w *nucular.Window) {
 	w.Spacing(1)
 	w.Row(32).Static(0, 110)
 	w.Spacing(1)
-	if w.ButtonText(T("common.done")) {
+	done := w.ButtonText(T("common.done"))
+	if enter, esc := a.dialogKeys(w); done || enter || esc {
 		w.Close()
 	}
 }

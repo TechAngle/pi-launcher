@@ -511,3 +511,28 @@ overlay:
 
 net:
   blocked: "The system blocked PI Launcher's internet access: a firewall, an antivirus or a sandbox stops it. Start the launcher normally (for example from Explorer) or allow it in your security software."
+
+field:
+  cut: "Cut"
+  copy: "Copy"
+  paste: "Paste"
+  find: "Find…"
+
+keys:
+  title: "Keyboard shortcuts"
+  hint: "F1: keyboard shortcuts"
+  tabs: "Open a tab, in the order of the sidebar"
+  nextTab: "Next / previous tab (also Ctrl+PgDn / Ctrl+PgUp)"
+  find: "Go to the search field of the tab or log window"
+  refresh: "Refresh the tab"
+  select: "Previous / next instance (Instances tab)"
+  play: "Play the selected instance (Instances tab)"
+  playAny: "Play the selected instance from any tab"
+  escape: "Leave a text field; close a dialog or log window"
+  edit: "Copy, cut, paste, select all, undo in text fields"
+  zoom: "Bigger / smaller interface; default size"
+  settings: "Settings"
+  users: "Manage users"
+  help: "This list"
+  quit: "Close PI Launcher"
+  scaled: "Interface scale: {{.Scale}}"
