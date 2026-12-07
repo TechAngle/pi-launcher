@@ -92,6 +92,9 @@ type App struct {
 	viewerCount int
 
 	anim atomic.Bool
+	// spin redraws faster, for the turning player on the Skins tab; each
+	// frame that shows it sets it again
+	spin atomic.Bool
 }
 
 // Run starts the GUI with the translations in b and blocks until the window
@@ -128,6 +131,13 @@ func Run(b *i18n.Bundle) {
 	go func() {
 		for range time.Tick(300 * time.Millisecond) {
 			if a.anim.Load() {
+				a.wnd.Changed()
+			}
+		}
+	}()
+	go func() {
+		for range time.Tick(60 * time.Millisecond) {
+			if a.spin.Load() {
 				a.wnd.Changed()
 			}
 		}
@@ -299,6 +309,7 @@ func (a *App) update(w *nucular.Window) {
 	a.tasks = keep
 	// keep redrawing while something happens (progress, live logs)
 	a.anim.Store(len(a.tasks) > 0 || len(a.runningSessions()) > 0)
+	a.spin.Store(false)
 
 	if a.upd.popup {
 		a.upd.popup = false

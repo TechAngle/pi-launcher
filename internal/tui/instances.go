@@ -108,7 +108,7 @@ func (m *model) instanceDetails(in *instance.Instance) string {
 	}
 	if !in.NoSkins {
 		user := m.settings.Username()
-		if !skins.Has(user) {
+		if !skins.Has(user) && !skins.ElyByEnabled() {
 			b.WriteString("\n" + stDim.Render(T("skins.none", Args{"Name": user})) + "\n")
 		}
 	}

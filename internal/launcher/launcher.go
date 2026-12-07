@@ -446,8 +446,10 @@ func launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 	userType, token := "", ""
 	skinNote := "off for this instance"
 	if !in.NoSkins {
-		skinNote = "none set for " + user
-		if skins.Has(user) {
+		skinNote = "none set for " + user + ", Ely.by off"
+		// with Ely.by on, the game gets every player's Ely.by skin, so the
+		// skin server is needed even when the player has none here
+		if skins.Has(user) || skins.ElyByEnabled() {
 			if args, err := skins.JVMArgs(); err != nil {
 				skinNote = "unavailable: " + err.Error()
 				log("warning: skins are off for this start: " + err.Error())

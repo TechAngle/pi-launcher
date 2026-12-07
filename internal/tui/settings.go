@@ -32,6 +32,7 @@ const (
 	rowDiscord
 	rowDiscordNames
 	rowOverlay
+	rowElyBy
 	rowAutoJava
 	rowJava
 	rowCount
@@ -118,6 +119,8 @@ func (st *settingsState) key(m *model, s string) tea.Cmd {
 		cfg.DiscordHideNames = !cfg.DiscordHideNames
 	case rowOverlay:
 		cfg.NoOverlay = !cfg.NoOverlay
+	case rowElyBy:
+		cfg.NoElyBy = !cfg.NoElyBy
 	case rowAutoJava:
 		cfg.NoAutoJava = !cfg.NoAutoJava
 	case rowJava:
@@ -183,6 +186,7 @@ func (st *settingsState) view(m *model) string {
 		{T("tui.discord"), onOff(cfg.DiscordEnabled)},
 		{T("tui.discordNames"), onOff(!cfg.DiscordHideNames)},
 		{T("tui.overlay"), onOff(!cfg.NoOverlay)},
+		{T("tui.elyBy"), onOff(!cfg.NoElyBy)},
 		{T("tui.autoJava"), onOff(!cfg.NoAutoJava)},
 		{T("java.download"), javaVal},
 	}

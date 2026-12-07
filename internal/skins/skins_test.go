@@ -13,6 +13,7 @@ import (
 	"image/png"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -23,7 +24,10 @@ import (
 func TestMain(m *testing.M) {
 	dir, _ := os.MkdirTemp("", "pil-skins")
 	os.Setenv("PI_LAUNCHER_HOME", dir)
+	fake := httptest.NewServer(http.HandlerFunc(fakeEly.serve))
+	elyURL = fake.URL // never the real Ely.by
 	code := m.Run()
+	fake.Close()
 	os.RemoveAll(dir)
 	os.Exit(code)
 }

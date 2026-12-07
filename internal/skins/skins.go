@@ -25,6 +25,9 @@ func Dir() string { return filepath.Join(config.Root(), "skins") }
 
 func playerDir(name string) string { return filepath.Join(Dir(), strings.ToLower(name)) }
 
+// PlayerDir is the folder with name's skin.png and cape.png.
+func PlayerDir(name string) string { return playerDir(name) }
+
 // Skin is what a player wears. Skin and Cape are PNG files; nil when unset.
 type Skin struct {
 	Skin []byte
