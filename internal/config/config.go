@@ -80,6 +80,8 @@ type Settings struct {
 	DiscordEnabled bool `json:"discordEnabled"`
 	// DiscordHideNames leaves world and server names out of the status.
 	DiscordHideNames bool `json:"discordHideNames,omitempty"`
+	// NoOverlay turns the in-game overlay (Shift+F1) off.
+	NoOverlay bool `json:"noOverlay,omitempty"`
 
 	Editor       string `json:"editor"`
 	CustomEditor string `json:"customEditor"`

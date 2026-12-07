@@ -20,6 +20,7 @@ import (
 	"pi/internal/instance"
 	"pi/internal/launcher"
 	"pi/internal/mojang"
+	"pi/internal/overlay"
 )
 
 type screen int
@@ -254,8 +255,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.setNotice(T("task.cancelled", Args{"Task": msg.title}), false)
 		case msg.err != nil:
 			m.setNotice(T("task.failed", Args{"Task": msg.title, "Error": msg.err.Error()}), true)
+			overlay.Notify(m.notice, true)
 		default:
 			m.setNotice(T("task.done", Args{"Task": msg.title}), false)
+			overlay.Notify(m.notice, false)
 		}
 		if msg.after != nil {
 			msg.after(m, msg.err)

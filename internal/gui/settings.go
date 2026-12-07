@@ -149,6 +149,15 @@ func (a *App) settingsTabUI(w *nucular.Window) {
 		}
 	}
 
+	a.heading(w, T("set.overlay"))
+	w.Row(28).Static(130, 0)
+	w.Spacing(1)
+	showOverlay := !cfg.NoOverlay
+	if w.CheckboxText(T("set.overlayShow"), &showOverlay) {
+		cfg.NoOverlay = !showOverlay
+		changed = true
+	}
+
 	a.heading(w, "Discord Rich Presence")
 	w.Row(28).Static(130, 0)
 	w.Spacing(1)

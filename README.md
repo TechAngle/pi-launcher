@@ -27,6 +27,7 @@ An offline-first Minecraft launcher for Windows, written in Go with the [nucular
 - **Java downloads.** When no installed Java fits a Minecraft version, the launcher downloads the one it needs (8, 16, 17, 21 or 25) before starting the game. These are the same Java builds Mojang's official launcher uses. The **Java** tab can also download any of them by hand. See [Java](#java).
 - **Terminal version.** `pi-launcher-tui.exe` (or `pi-launcher.exe --tui`) is the same launcher driven by the keyboard in a terminal: play, stop and repair instances, read live game logs, create instances, install Modrinth modpacks, manage players and the main settings. See [Terminal interface](#terminal-interface).
 - **Skins and capes, offline.** Every player name can have its own skin (classic or slim) and cape on the **Skins** tab, which shows the front and back. Each instance turns them on or off in its settings (**Use the launcher's skins**; on by default). See [Skins](#skins).
+- **In-game overlay.** Press **Shift+F1** in the game for a panel with the play time, what you're doing, the game's memory and buttons for screenshots, the game folder, the game log and stopping the game. Finished downloads pop up in the corner while you play. See [In-game overlay](#in-game-overlay).
 - **Logs.** Every launch writes `<data>/logs/<instance>/<timestamp>.log`. The built-in viewer has:
   - colouring by level (debug/info/warn/error, stack traces, launcher lines)
   - a filter box and per-level toggles
@@ -50,6 +51,19 @@ The launcher picks Java for each launch in this order:
 Downloads come from Mojang's Java runtime index (`piston-meta.mojang.com`), so they are the builds the official launcher uses. Every file is checked against its SHA-1. Each version goes to `<data>/java/<component>/` (for example `java-runtime-delta` for Java 21), shows as **PI Launcher** in the Java list and is used only by this launcher. The status line shows the download's progress, and it can be cancelled. An interrupted download resumes where it stopped. Pressing a version's button again updates it to Mojang's newest build of it.
 
 On Windows on ARM, Java 21 and 25 are native; Java 8, 16 and 17 use the x64 builds.
+
+## In-game overlay
+
+While a game runs, PI Launcher keeps a see-through window over it. It is a separate window, not a mod, so it works with every Minecraft version and loader and changes nothing in the game.
+
+- **Shift+F1** (while the game is in front) opens the panel: the instance, what you're doing (main menu, world or server), play time, the game's memory use and its maximum, and the time. Its buttons open the **Screenshots** folder, the **Game folder** and the **Game log**; **Stop game** needs a second click.
+- **Shift+F1**, **Esc** or a click next to the panel closes it.
+- In a window, opening the panel moves the focus to it. Minecraft then shows its pause menu (singleplayer pauses) and frees the mouse. Closing the panel gives the focus back to the game.
+- In fullscreen the game keeps the focus, so it doesn't minimize. Press **Esc** in the game to get the mouse, then click the panel.
+- The first time the game window comes to the front, a notice in its top-right corner reminds you of Shift+F1. Downloads and installs that finish or fail while you play show there too.
+- Shift+F1 is taken only while a game window is in front; other programs get it as usual. If another program already uses Shift+F1, the launcher log says so and the overlay can't be opened.
+- Turn it off in **Settings → In-game overlay** (or on the terminal version's Settings screen).
+- Windows only. It is drawn by the launcher, so it needs the launcher to stay open while you play (closing the launcher leaves the game running without it).
 
 ## Skins
 
@@ -76,7 +90,7 @@ Switch screens with **Tab** / **Shift+Tab** or the digits **1–5**. The bottom 
 | 2 New instance | Name, format, Minecraft version (a filterable list; **Ctrl+S** shows snapshots), loader and loader version, then **Create & install** |
 | 3 Modrinth | **/** to search modpacks, **Enter** to choose a version and install it, **f** for the instance format |
 | 4 Usernames | **Enter** use, **a** add, **r** random name, **d** remove; shows who has a skin or cape |
-| 5 Settings | Language, max memory, parallel downloads, Discord status and world/server names, downloading Java when needed; on the last row **←→** chooses a Java version and **Enter** downloads it |
+| 5 Settings | Language, max memory, parallel downloads, Discord status and world/server names, the in-game overlay, downloading Java when needed; on the last row **←→** chooses a Java version and **Enter** downloads it |
 
 Downloads run one at a time, with a progress bar in the status line. **Ctrl+X** cancels a download. **q** (or **Ctrl+C**) quits; while games are still running it asks first, and the games keep running after the launcher closes. Everything else (themes, fonts, choosing a Java, CurseForge, mods, groups, skins) is set in the window version.
 
@@ -125,7 +139,7 @@ The launcher talks to the desktop client over its local IPC pipe, so no extra li
 
 ## Fonts
 
-Three fonts are embedded in the exe. Licenses are in [internal/gui/fonts/NOTICE.md](internal/gui/fonts/NOTICE.md).
+Three fonts are embedded in the exe. Licenses are in [internal/fonts/NOTICE.md](internal/fonts/NOTICE.md).
 
 - **Interface:** Lato Semibold (SIL Open Font License).
 - **Symbols:** DejaVu Sans Bold fills in ♥ ▶ ■ ✕ ★, which Lato doesn't have.

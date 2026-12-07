@@ -20,6 +20,7 @@ import (
 	"pi/internal/config"
 	"pi/internal/instance"
 	"pi/internal/launcher"
+	"pi/internal/overlay"
 	"pi/internal/platform"
 )
 
@@ -253,10 +254,12 @@ func (a *App) startTask(title string, fn func(ctx context.Context, rep func(stag
 			} else {
 				slog.Error("task failed", "task", title, "err", err, "took", took)
 				a.showNotice(T("task.failed", Args{"Task": title, "Error": err.Error()}), true)
+				overlay.Notify(T("task.failed", Args{"Task": title, "Error": err.Error()}), true)
 			}
 		} else {
 			slog.Info("task finished", "task", title, "took", took)
 			a.showNotice(T("task.done", Args{"Task": title}), false)
+			overlay.Notify(T("task.done", Args{"Task": title}), false)
 		}
 		if after != nil {
 			after(err)

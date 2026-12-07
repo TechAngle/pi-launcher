@@ -111,7 +111,7 @@ func (p *gamePresence) activity(dc config.DiscordConfig, hideNames bool) discord
 		LargeText:  Name + " " + Version,
 	}
 	if p.text != nil {
-		act.State = p.phaseText(st, hideNames)
+		act.State = p.phaseText(st, hideNames, false)
 		act.LargeText = version
 	}
 	if pack != nil && pack.IconURL != "" {
@@ -125,7 +125,21 @@ func (p *gamePresence) activity(dc config.DiscordConfig, hideNames bool) discord
 	return act
 }
 
-func (p *gamePresence) phaseText(st gameState, hideNames bool) string {
+// localStatus is what the player is doing, for the player's own eyes (the
+// overlay): names and addresses are always shown.
+func (p *gamePresence) localStatus() string {
+	if p.text == nil {
+		return ""
+	}
+	p.mu.Lock()
+	st := p.state
+	p.mu.Unlock()
+	return p.phaseText(st, false, true)
+}
+
+// phaseText says what the player is doing. Server addresses that are IP
+// addresses are left out unless showIP.
+func (p *gamePresence) phaseText(st gameState, hideNames, showIP bool) string {
 	t := func(id string, args map[string]any) string {
 		return p.text(&i18n.LocalizeConfig{MessageID: id, TemplateData: args})
 	}
@@ -138,7 +152,7 @@ func (p *gamePresence) phaseText(st gameState, hideNames bool) string {
 		}
 		return t("presence.world", map[string]any{"World": st.name})
 	case phaseMulti:
-		if st.name == "" || hideNames || !publicServer(st.name) {
+		if st.name == "" || hideNames || (!showIP && !publicServer(st.name)) {
 			return t("presence.multiplayer", nil)
 		}
 		return t("presence.server", map[string]any{"Server": st.name})
