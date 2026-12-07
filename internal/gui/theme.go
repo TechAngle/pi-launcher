@@ -1,7 +1,6 @@
 package gui
 
 import (
-	_ "embed"
 	"image"
 	"image/color"
 
@@ -9,23 +8,21 @@ import (
 	nstyle "github.com/aarzilli/nucular/style"
 
 	"pi/internal/config"
+	"pi/internal/fonts"
 )
 
-// Embedded fonts (see fonts/NOTICE.md for licenses):
+// Embedded fonts (internal/fonts; see NOTICE.md there for licenses):
 //   - Lato Semibold for the UI (Latin + Cyrillic, SIL OFL);
 //   - DejaVu Sans Bold as fallback for symbols Lato lacks (♥ ■ ▶ ✕ ★ …);
 //   - DejaVu Sans Mono for the log viewer.
 //
 // nucular's default font (Droid Sans Mono) has none of those symbols.
 
-//go:embed fonts/Lato-Semibold.ttf
-var latoSemibold []byte
-
-//go:embed fonts/DejaVuSans-Bold.ttf
-var dejaVuSansBold []byte
-
-//go:embed fonts/DejaVuSansMono.ttf
-var dejaVuSansMono []byte
+var (
+	latoSemibold   = fonts.LatoSemibold
+	dejaVuSansBold = fonts.DejaVuSansBold
+	dejaVuSansMono = fonts.DejaVuSansMono
+)
 
 func rgb(r, g, b uint8) color.RGBA { return color.RGBA{r, g, b, 255} }
 

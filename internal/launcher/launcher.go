@@ -25,6 +25,7 @@ import (
 	"pi/internal/java"
 	"pi/internal/loaders"
 	"pi/internal/mojang"
+	"pi/internal/overlay"
 	"pi/internal/skins"
 )
 
@@ -525,6 +526,7 @@ func launch(ctx context.Context, in *instance.Instance, opts LaunchOptions, rep 
 	in.LastPlayed = time.Now()
 	in.Save()
 	presenceStart(in, sess, opts)
+	overlay.Track(overlayGame{sess, maxMem}, opts.Text)
 	updateLatest(in, logPath)
 
 	readerDone := make(chan struct{})

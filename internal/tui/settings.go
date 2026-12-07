@@ -31,6 +31,7 @@ const (
 	rowDownloads
 	rowDiscord
 	rowDiscordNames
+	rowOverlay
 	rowAutoJava
 	rowJava
 	rowCount
@@ -115,6 +116,8 @@ func (st *settingsState) key(m *model, s string) tea.Cmd {
 		cfg.DiscordEnabled = !cfg.DiscordEnabled
 	case rowDiscordNames:
 		cfg.DiscordHideNames = !cfg.DiscordHideNames
+	case rowOverlay:
+		cfg.NoOverlay = !cfg.NoOverlay
 	case rowAutoJava:
 		cfg.NoAutoJava = !cfg.NoAutoJava
 	case rowJava:
@@ -179,6 +182,7 @@ func (st *settingsState) view(m *model) string {
 		{T("tui.parallelDownloads"), fmt.Sprint(cfg.Downloads)},
 		{T("tui.discord"), onOff(cfg.DiscordEnabled)},
 		{T("tui.discordNames"), onOff(!cfg.DiscordHideNames)},
+		{T("tui.overlay"), onOff(!cfg.NoOverlay)},
 		{T("tui.autoJava"), onOff(!cfg.NoAutoJava)},
 		{T("java.download"), javaVal},
 	}
