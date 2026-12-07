@@ -22,6 +22,7 @@ import (
 	"pi/internal/launcher"
 	"pi/internal/overlay"
 	"pi/internal/platform"
+	"pi/internal/winicon"
 )
 
 type tabID int
@@ -116,6 +117,7 @@ func Run(b *i18n.Bundle) {
 		w, h = 1180, 740
 	}
 	a.wnd = nucular.NewMasterWindowSize(0, "PI Launcher", image.Point{w, h}, a.update)
+	winicon.SetWhenOpen("shiny_Window") // the toolkit's window class
 	a.applyTheme()
 	a.reloadInstances()
 	go a.startup()
