@@ -252,6 +252,8 @@ The launcher writes what it does to `<data>\PILauncher.log`, using Go's `log/slo
 
 **Settings → Folders → Open log** opens it. **Detailed log**, or the environment variable `PI_LOG_LEVEL=debug`, adds every HTTP request and the Forge/NeoForge installer output. The file is appended across runs; at 5 MB it moves to `PILauncher.1.log` and a new one starts.
 
+When every request fails at once with `bind: An attempt was made to access a socket in a way forbidden by its access permissions` (Windows error 10013), the system itself keeps the launcher off the internet: a firewall, an antivirus, or a sandbox it was started from (for example a shell that blocks network access). The launcher then says so instead of showing the raw error, and the log has one warning about it. Start the launcher normally, for example from Explorer, or allow it in your security software.
+
 ## CurseForge
 
 The CurseForge API needs a free key. Get one at <https://console.curseforge.com> and paste it in **Settings → CurseForge**. Modrinth works without a key.

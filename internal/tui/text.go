@@ -5,6 +5,8 @@ import (
 	"sync/atomic"
 
 	"github.com/nicksnyder/go-i18n/v2/i18n"
+
+	"pi/internal/netx"
 )
 
 // The texts come from the same go-i18n bundle as the GUI's (main loads it
@@ -22,6 +24,7 @@ func setLanguage(code string) {
 	if bundle == nil {
 		return
 	}
+	netx.SetBlockedText(func() string { return T("net.blocked") })
 	localizer.Store(i18n.NewLocalizer(bundle, append([]string{code}, sysLangs()...)...))
 }
 

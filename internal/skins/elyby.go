@@ -114,7 +114,7 @@ func fetchElyBy(ctx context.Context, name string) (Remote, error) {
 		return r, err
 	}
 	req.Header.Set("User-Agent", netx.UserAgent)
-	resp, err := netx.Client.Do(req)
+	resp, err := netx.Do(req)
 	if err != nil {
 		return r, err
 	}
@@ -163,7 +163,7 @@ func elyTexture(ctx context.Context, u string, check func([]byte) error) ([]byte
 		return nil, err
 	}
 	req.Header.Set("User-Agent", netx.UserAgent)
-	resp, err := netx.Client.Do(req)
+	resp, err := netx.Do(req)
 	if err != nil {
 		return nil, err
 	}

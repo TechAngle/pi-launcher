@@ -512,3 +512,6 @@ overlay:
   stopConfirm: "Cliquez encore"
   hint: "Maj+F1 ou Échap ferme l'overlay"
   hintFullscreen: "Plein écran : appuyez sur Échap dans le jeu pour utiliser la souris · Maj+F1 ferme l'overlay"
+
+net:
+  blocked: "Le système a bloqué l'accès à internet de PI Launcher : un pare-feu, un antivirus ou un bac à sable l'en empêche. Lancez le launcher normalement (par exemple depuis l'Explorateur) ou autorisez-le dans votre logiciel de sécurité."

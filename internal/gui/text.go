@@ -6,6 +6,8 @@ import (
 
 	"github.com/aarzilli/nucular"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
+
+	"pi/internal/netx"
 )
 
 // The interface texts come from the go-i18n bundle that main loads from
@@ -25,6 +27,7 @@ func setLanguage(code string) {
 	if bundle == nil {
 		return
 	}
+	netx.SetBlockedText(func() string { return T("net.blocked") })
 	localizer.Store(i18n.NewLocalizer(bundle, append([]string{code}, SystemLanguages()...)...))
 }
 

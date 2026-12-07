@@ -508,3 +508,6 @@ overlay:
   stopConfirm: "Click again to stop"
   hint: "Shift+F1 or Esc closes the overlay"
   hintFullscreen: "Fullscreen: press Esc in the game to use the mouse · Shift+F1 closes the overlay"
+
+net:
+  blocked: "The system blocked PI Launcher's internet access: a firewall, an antivirus or a sandbox stops it. Start the launcher normally (for example from Explorer) or allow it in your security software."

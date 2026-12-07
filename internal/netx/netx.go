@@ -29,6 +29,8 @@ var Client = &http.Client{Timeout: 0, Transport: logTransport{&http.Transport{
 	IdleConnTimeout:     60 * time.Second,
 }}}
 
+var blockedLogged atomic.Bool
+
 // logTransport writes requests to the launcher log: failures and HTTP
 // errors as warnings, everything else at Debug level (PI_LOG_LEVEL=debug).
 // Headers are never logged (the CurseForge API key is sent in one).
@@ -39,6 +41,12 @@ func (t logTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	resp, err := t.next.RoundTrip(req)
 	took := time.Since(start).Round(time.Millisecond)
 	switch {
+	case err != nil && blocked(err):
+		if !blockedLogged.Swap(true) {
+			slog.Warn("the system blocks the launcher's internet access (firewall, antivirus or sandbox); requests fail until it is allowed", "err", err)
+		}
+		slog.Warn("http request blocked", "method", req.Method, "url", req.URL.Redacted(), "took", took)
+		err = &BlockedError{err}
 	case err != nil:
 		if !errors.Is(err, context.Canceled) {
 			slog.Warn("http request failed", "method", req.Method, "url", req.URL.Redacted(), "err", err, "took", took)
@@ -73,7 +81,7 @@ func Request(ctx context.Context, method, url string, headers map[string]string,
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	resp, err := Client.Do(req)
+	resp, err := Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -184,7 +192,7 @@ func downloadOnce(ctx context.Context, j Job) error {
 	for k, v := range j.Headers {
 		req.Header.Set(k, v)
 	}
-	resp, err := Client.Do(req)
+	resp, err := Do(req)
 	if err != nil {
 		return err
 	}
