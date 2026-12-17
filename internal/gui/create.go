@@ -54,8 +54,7 @@ func (a *App) createTab(w *nucular.Window) {
 	if string(c.name.Buffer) != before {
 		c.nameEdited = true
 	}
-	if !c.nameEdited || fieldText(c.name) == "" {
-		c.nameEdited = false
+	if !c.nameEdited {
 		setField(c.name, a.defaultName())
 	}
 
@@ -193,7 +192,11 @@ func (a *App) createInstance() {
 		}
 		lv = c.loaderVers[c.loaderSel]
 	}
-	in, err := instance.New(fieldText(c.name), c.format, c.mc, c.loader, lv)
+	name := fieldText(c.name)
+	if name == "" {
+		name = a.defaultName()
+	}
+	in, err := instance.New(name, c.format, c.mc, c.loader, lv)
 	if err != nil {
 		a.noticeLocked(err.Error(), true)
 		return
