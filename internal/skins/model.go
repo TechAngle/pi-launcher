@@ -167,7 +167,7 @@ type Model struct {
 func NewModel(s Skin) *Model { return &Model{quads: modelQuads(s)} }
 
 // Empty reports whether there is nothing to draw (no skin and no cape).
-func (m *Model) Empty() bool { return len(m.quads) == 0 }
+func (m *Model) Empty() bool { return m == nil || len(m.quads) == 0 }
 
 // View draws the player w×h pixels large on bg, turned yaw radians to the
 // left (0 = facing the viewer) and seen pitch radians from above.

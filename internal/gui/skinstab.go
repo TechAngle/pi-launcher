@@ -212,7 +212,7 @@ func (a *App) skinView(w *nucular.Window) {
 		}
 	}
 	s.yaw = math.Mod(s.yaw, 2*math.Pi)
-	if s.model.Empty() {
+	if s.model == nil || s.model.Empty() {
 		return
 	}
 	k := [4]float64{s.yaw, s.pitch, float64(bounds.W), float64(bounds.H)}
