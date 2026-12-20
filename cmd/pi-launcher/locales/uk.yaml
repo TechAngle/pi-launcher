@@ -218,6 +218,9 @@ mods:
   install: "Встановити"
   descLine: "{{.Description}} · завантажень: {{.Downloads}}"
   sourcePack: "модпак"
+  versions: "Версії"
+  hideVersions: "Сховати"
+  noVersions: "Немає що показати"
 
 java:
   found: "Знайдено встановлень Java: {{.N}}"

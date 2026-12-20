@@ -2,17 +2,24 @@ package gui
 
 import (
 	"context"
+	"crypto/sha1"
+	"encoding/hex"
+	"errors"
 	"fmt"
+	"io"
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/aarzilli/nucular"
 
 	"pi/internal/instance"
 	"pi/internal/logs"
+	"pi/internal/netx"
 	"pi/internal/platform"
 )
 
@@ -45,6 +52,13 @@ type modsState struct {
 	loading bool
 	err     string
 	updates []platform.Update
+
+	verProjID  string
+	verSource  string
+	verSeq     int
+	verList    []platform.File
+	verLoading bool
+	verErr     string
 }
 
 func (m *modsState) init() {
@@ -52,9 +66,16 @@ func (m *modsState) init() {
 	m.selFile = -1
 }
 
+func (m *modsState) resetVersions() {
+	m.verProjID, m.verSource = "", ""
+	m.verSeq++
+	m.verList, m.verLoading, m.verErr = nil, false, ""
+}
+
 func (m *modsState) selectInstance(dir string) {
 	if m.instDir != dir {
 		m.instDir, m.scanned, m.results, m.updates = dir, "", nil, nil
+		m.resetVersions()
 	}
 }
 
@@ -130,6 +151,7 @@ func (a *App) modsTab(w *nucular.Window) {
 	w.Spacing(1)
 	if k := comboList(w, a, modKindLabels(), m.kind); k != m.kind {
 		m.kind, m.scanned, m.results = k, "", nil
+		m.resetVersions()
 	}
 	if in.Loader == "vanilla" && modKinds[m.kind] == platform.KindMod {
 		w.LabelColored("  "+T("mods.vanilla"), "LC", a.pal.Warn)
@@ -258,9 +280,11 @@ func (a *App) modSearch(w *nucular.Window, in *instance.Instance) {
 	w.Row(28).Static(110, 110, 0, 80)
 	if w.OptionText("Modrinth", m.source == 0) && m.source != 0 {
 		m.source, m.results = 0, nil
+		m.resetVersions()
 	}
 	if w.OptionText("CurseForge", m.source == 1) && m.source != 1 {
 		m.source, m.results = 1, nil
+		m.resetVersions()
 	}
 	ev := m.query.Edit(w)
 	if (w.ButtonText(T("common.search")) || ev&nucular.EditCommitted != 0) && !m.loading {
@@ -278,13 +302,27 @@ func (a *App) modSearch(w *nucular.Window, in *instance.Instance) {
 	}
 	for _, p := range m.results {
 		installed := false
+		installedVer := ""
 		for _, f := range in.Files {
 			if f.ProjectID == p.ID && f.Source == p.Source {
 				installed = true
+				installedVer = f.VersionID
 			}
 		}
-		w.Row(24).Static(0, 90)
+		expanded := m.verProjID == p.ID && m.verSource == p.Source
+		w.Row(24).Static(0, 90, 90)
 		w.LabelColored(p.Title, "LC", a.pal.Text)
+		verLabel := T("mods.versions")
+		if expanded {
+			verLabel = T("mods.hideVersions")
+		}
+		if w.ButtonText(verLabel) {
+			if expanded {
+				m.resetVersions()
+			} else {
+				a.loadModVersions(in, p)
+			}
+		}
 		if installed {
 			w.LabelColored(T("mods.installedMark"), "CC", a.pal.OK)
 		} else if w.ButtonText(T("mods.install")) {
@@ -292,11 +330,16 @@ func (a *App) modSearch(w *nucular.Window, in *instance.Instance) {
 		}
 		w.Row(34).Dynamic(1)
 		w.LabelWrapColored(T("mods.descLine", Args{"Description": p.Description, "Downloads": humanCount(p.Downloads)}), a.pal.Dim)
+
+		if m.verProjID == p.ID && m.verSource == p.Source {
+			a.modVersionsPanel(w, in, p, installedVer)
+		}
 	}
 }
 
 func (a *App) searchMods(in *instance.Instance) {
 	m := &a.mods
+	m.resetVersions()
 	m.loading, m.err = true, ""
 	src := instance.SourceModrinth
 	if m.source == 1 {
@@ -330,4 +373,204 @@ func (a *App) installMod(in *instance.Instance, p platform.Project) {
 		}
 		return platform.Modrinth{}.InstallModWithDeps(ctx, in, p.ID, p.Title, kind, log)
 	}, func(error) { m.scanned = "" })
+}
+
+func fileVersionLabel(v platform.File) string {
+	if v.VersionNumber != "" {
+		return v.VersionNumber
+	}
+	if v.Name != "" {
+		return v.Name
+	}
+	return v.FileName
+}
+
+func (a *App) loadModVersions(in *instance.Instance, p platform.Project) {
+	m := &a.mods
+	m.resetVersions()
+	m.verProjID, m.verSource, m.verLoading = p.ID, p.Source, true
+	seq := m.verSeq
+	key, kind := a.settings.CurseForgeKey, modKinds[m.kind]
+	loader := in.Loader
+	if kind != platform.KindMod {
+		loader = ""
+	}
+	mc := in.MCVersion
+	go func() {
+		res, err := platform.Get(p.Source, key).Files(context.Background(), p.ID, mc, loader)
+		a.mu.Lock()
+		if m.verSeq == seq {
+			m.verLoading, m.verList = false, res
+			if err != nil {
+				m.verErr = err.Error()
+			}
+		}
+		a.mu.Unlock()
+		a.wnd.Changed()
+	}()
+}
+
+func (a *App) modVersionsPanel(w *nucular.Window, in *instance.Instance, p platform.Project, installedVer string) {
+	m := &a.mods
+	if m.verLoading {
+		w.Row(22).Static(16, 0)
+		w.Spacing(1)
+		w.LabelColored(T("common.searching"), "LC", a.pal.Dim)
+		return
+	}
+	if m.verErr != "" {
+		w.Row(40).Static(16, 0)
+		w.Spacing(1)
+		w.LabelWrapColored(m.verErr, a.pal.Err)
+		return
+	}
+	if len(m.verList) == 0 {
+		w.Row(22).Static(16, 0)
+		w.Spacing(1)
+		w.LabelColored(T("mods.noVersions"), "LC", a.pal.Dim)
+		return
+	}
+	for _, v := range m.verList {
+		w.Row(22).Static(16, 0, 75, 90)
+		w.Spacing(1)
+		w.LabelColored(fileVersionLabel(v), "LC", a.pal.Text)
+		w.LabelColored(v.ReleaseType, "RC", a.pal.Dim)
+		if installedVer != "" && v.ID == installedVer {
+			w.LabelColored(T("mods.installedMark"), "CC", a.pal.OK)
+		} else if w.ButtonText(T("mods.install")) {
+			a.installModVersion(in, p, v)
+		}
+	}
+}
+
+func (a *App) installModVersion(in *instance.Instance, p platform.Project, v platform.File) {
+	m := &a.mods
+	kind := modKinds[m.kind]
+	name := p.Title + " " + fileVersionLabel(v)
+	a.startTask(T("task.installing", Args{"Name": name}), func(ctx context.Context, rep func(string, int, int)) error {
+		return a.downloadModFile(ctx, in, v, kind, p.Title, name, rep)
+	}, func(error) { m.scanned = "" })
+}
+
+func (a *App) downloadModFile(ctx context.Context, in *instance.Instance, f platform.File, kind platform.Kind, title, name string, rep func(string, int, int)) error {
+	if f.URL == "" {
+		return fmt.Errorf("%s does not allow third-party downloads; download %s manually from the website", title, f.FileName)
+	}
+	rel := filepath.ToSlash(filepath.Join(platform.DirFor(kind), f.FileName))
+	dest := filepath.Join(in.GameDir(), filepath.FromSlash(rel))
+
+	if err := downloadWithProgress(ctx, f.URL, dest, f.SHA1, f.Size, func(written, total int64) {
+		if total > 0 {
+			done := int(written * 1000 / total)
+			if done > 1000 {
+				done = 1000
+			}
+			rep(fmt.Sprintf("%s (%s / %s)", name, humanSize(written), humanSize(total)), done, 1000)
+			return
+		}
+		rep(fmt.Sprintf("%s (%s)", name, humanSize(written)), 0, 1)
+	}); err != nil {
+		return err
+	}
+
+	a.mu.Lock()
+	for _, old := range in.Files {
+		if old.Source == f.Source && old.ProjectID == f.ProjectID && old.Path != rel && !old.FromPack {
+			os.Remove(filepath.Join(in.GameDir(), filepath.FromSlash(old.Path)))
+			os.Remove(filepath.Join(in.GameDir(), filepath.FromSlash(old.Path)) + ".disabled")
+		}
+	}
+	in.TrackFile(instance.ManagedFile{Path: rel, Source: f.Source, ProjectID: f.ProjectID, VersionID: f.ID, Title: title})
+	err := in.Save()
+	a.mu.Unlock()
+	return err
+}
+
+func downloadWithProgress(ctx context.Context, url, dest, sha string, size int64, progress func(written, total int64)) error {
+	if netx.Valid(dest, sha, size) {
+		total := size
+		if total <= 0 {
+			if st, err := os.Stat(dest); err == nil {
+				total = st.Size()
+			}
+		}
+		progress(total, total)
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return err
+	}
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(time.Duration(attempt) * time.Second):
+			}
+		}
+		lastErr = downloadOnceWithProgress(ctx, url, dest, sha, size, progress)
+		if lastErr == nil || errors.Is(lastErr, context.Canceled) {
+			return lastErr
+		}
+	}
+	return lastErr
+}
+
+func downloadOnceWithProgress(ctx context.Context, url, dest, sha string, size int64, progress func(written, total int64)) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", netx.UserAgent)
+	resp, err := netx.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("download %s: HTTP %d", url, resp.StatusCode)
+	}
+	total := size
+	if total <= 0 && resp.ContentLength > 0 {
+		total = resp.ContentLength
+	}
+	tmp := dest + ".part"
+	f, err := os.Create(tmp)
+	if err != nil {
+		return err
+	}
+	h := sha1.New()
+	progress(0, total)
+	_, err = io.Copy(io.MultiWriter(f, h), &progressReader{r: resp.Body, total: total, fn: progress})
+	cerr := f.Close()
+	if err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if sha != "" && !strings.EqualFold(hex.EncodeToString(h.Sum(nil)), sha) {
+		os.Remove(tmp)
+		return fmt.Errorf("download %s: sha1 mismatch", url)
+	}
+	os.Remove(dest)
+	return os.Rename(tmp, dest)
+}
+
+type progressReader struct {
+	r       io.Reader
+	written int64
+	total   int64
+	fn      func(written, total int64)
+}
+
+func (p *progressReader) Read(b []byte) (int, error) {
+	n, err := p.r.Read(b)
+	if n > 0 {
+		p.written += int64(n)
+		p.fn(p.written, p.total)
+	}
+	return n, err
 }

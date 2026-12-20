@@ -216,6 +216,9 @@ mods:
   install: "Instalar"
   descLine: "{{.Description}} · {{.Downloads}} descargas"
   sourcePack: "modpack"
+  versions: "Versiones"
+  hideVersions: "Ocultar"
+  noVersions: "Nada que mostrar"
 
 java:
   found: "Instalaciones de Java encontradas: {{.N}}"
